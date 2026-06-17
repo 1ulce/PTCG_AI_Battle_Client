@@ -91,10 +91,18 @@ cargo run --release --bin connect -- \
 # 自作 bot 同士 (同じ --room を 2 接続)
 cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 \
   --room r1 --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml
+
+# ladder に潜り続ける (1 局終わるたびに再 subscribe = 再マッチ、Ctrl-C まで継続)
+cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 \
+  --participant-id YOUR_ID --auth-token YOUR_TOKEN \
+  --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
 ```
 
-`connect` の intent: 無指定=open / `--room ID`=プライベートルーム / `--vs NAME`=内蔵 bot 相手 /
-`--participant-id`=ladder。各接続が `--deck` を持参 (非対称デッキ可)。
+`connect` の intent は **接続ごとにいずれか必須** (エンドポイント `/ai-battle/v1/connect`):
+`--room ID`=プライベートルーム / `--vs NAME`=内蔵 bot 相手 /
+`--participant-id ID --auth-token TOK [--bucket B]`=ladder。
+**intent 無指定 (= かつての open / 相手無指定の先着ペア) はサーバが拒否する**ので明示が必要
+(2026-06 廃止、`run()` のガードでも弾く)。各接続が `--deck` を持参 (非対称デッキ可)。
 
 対戦ごとに棋譜が `target/matches/<UTC日時>-<bot>-vs-<相手>-seed<N>/` に常時保存される
 (`--log-dir` で変更可)。`match.log` = 人間可読 (盤面要約 + 選択肢 + bot の選択 + 流れ)、

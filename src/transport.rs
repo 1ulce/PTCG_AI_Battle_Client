@@ -10,7 +10,9 @@
 //! [`TransportError::Closed`]。
 
 use std::net::TcpStream;
+use std::time::Duration;
 
+use socket2::{SockRef, TcpKeepalive};
 use tungstenite::{
     client, client_tls,
     error::Error as WsError,
@@ -24,6 +26,12 @@ use crate::wire::protocol::{ClientMessage, ServerMessage};
 
 /// 接続先のエンドポイント path。
 pub const CONNECT_PATH: &str = "/ai-battle/v1/connect";
+
+/// TCP keepalive: 無通信がこの時間続いたら probe を撃ち始める。
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(20);
+/// TCP keepalive probe の間隔。OS 既定の試行回数と合わせ、死んだソケットは概ね 1〜2 分で
+/// エラー化する。健全だがサーバ待機キューで park 中の接続は相手 OS が probe に応答するので切れない。
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
 
 /// transport エラー (bot は `Unexpected` のみ構築する)。
 #[derive(Debug)]
@@ -70,6 +78,8 @@ impl WsClient {
     /// TCP 接続失敗 / TLS ハンドシェイク失敗 (証明書不正等) / WebSocket ハンドシェイク失敗。
     pub fn connect(host: &str, port: u16, secure: bool) -> Result<Self, TransportError> {
         let stream = TcpStream::connect((host, port))?;
+        // ハーフオープン (相手が RST/FIN を出さず消えた) ソケットで recv が永久ブロックするのを防ぐ。
+        enable_tcp_keepalive(&stream);
         let scheme = if secure { "wss" } else { "ws" };
         // 既定ポート (wss=443 / ws=80) のときは Host/URI に :port を付けない
         // (TLS の証明書検証はホスト名で行われるため、bare host にする)。
@@ -152,8 +162,33 @@ fn install_crypto_provider() {
     });
 }
 
+/// OS の TCP keepalive を有効化する。健全だがサーバ待機キューで park 中 (serve が読んでいない)
+/// 接続は相手 OS が probe に応答するので切られず、ハーフオープンで死んだ接続だけが一定時間後に
+/// エラー化する。失敗しても致命ではない (keepalive 無しの従来挙動に戻るだけ) ので無視する。
+fn enable_tcp_keepalive(stream: &TcpStream) {
+    let ka = TcpKeepalive::new()
+        .with_time(KEEPALIVE_IDLE)
+        .with_interval(KEEPALIVE_INTERVAL);
+    let _ = SockRef::from(stream).set_tcp_keepalive(&ka);
+}
+
+/// keepalive 失敗・相手消失で OS がソケットをエラー化したときの io エラー種別。
+/// これらは「切断」として扱い、上位の再接続 / 再 subscribe 経路に載せる
+/// (放置すると recv が永久ブロックして気付かず時間切れ負けになる)。
+fn io_is_disconnect(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{
+        BrokenPipe, ConnectionAborted, ConnectionReset, NotConnected, TimedOut, UnexpectedEof,
+    };
+    matches!(
+        e.kind(),
+        ConnectionReset | ConnectionAborted | TimedOut | BrokenPipe | NotConnected | UnexpectedEof
+    )
+}
+
 fn ws_err_to_transport(e: WsError) -> TransportError {
     match e {
+        // keepalive が検知した死んだソケット等は Closed 扱いにして再接続させる。
+        WsError::Io(io) if io_is_disconnect(&io) => TransportError::Closed,
         WsError::Io(io) => TransportError::Io(io),
         WsError::ConnectionClosed | WsError::AlreadyClosed => TransportError::Closed,
         other => TransportError::Unexpected(format!("ws: {other}")),

@@ -174,8 +174,9 @@ the rest can be ignored and the match still works (the board is reflected in the
 ```
 
 - `winner`: `"p1"` \| `"p2"`. Omitted (no key) on a draw.
-- `reason`: a string. Actual values are `PrizeTaken` / `DeckOut` / `NoBenchOnKo` / `FlagFall` /
-  `Concession`, etc. (PascalCase).
+- `reason`: a **free-form string** (PascalCase). The values currently emitted are `PrizeTaken` /
+  `DeckOut` / `NoBenchOnKo` / `FlagFall` (loss on time) / `Concession`. Treat it as an **open set** —
+  don't hard-fail on an unrecognized reason; the game is over regardless of the exact string.
 - After `game_end`, the server sends no further events. You may close the connection.
 
 ### `ping`
@@ -293,7 +294,9 @@ The contents of `request.state` (and some `prompt.state`). All **masked to your 
 }
 ```
 
-- `phase`: `"setup"` / `"draw"` / `"main"` / `"between_turns"` / `"ended"`, etc.
+- `phase`: a **string** (open set). The values the server currently emits are `"setup"` / `"draw"` /
+  `"main"` / `"between_turns"` / `"ended"`. Tolerate (ignore / treat as a default) any value you don't
+  recognize, so a future addition doesn't break you — the bundled bots don't branch on `phase` at all.
 - `active_player`: `"me"` / `"opp"`.
 - `stadium`: the stadium in play (no key if none).
 
@@ -451,7 +454,11 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
 | `turn_end` / `checkup` | — | | `game_end` | `winner`?, `reason` |
 | `internal` | `name` (coarse notification) | | `live_caught_up` | — (end of reconnect replay) |
 
-> So that future server-added events don't break you, **ignore unknown kinds**.
+> The table above is the **complete current set** of `kind`s. ⚠️ The reference Rust client models them
+> as a closed (adjacently-tagged) enum, so an **unknown `kind` fails deserialization** — adding a kind is
+> therefore a breaking protocol change, gated by `protocol_version`. A client written in another language
+> that doesn't model every kind should simply **ignore kinds it doesn't recognize** (a bot only has to act
+> on `game_end`; the board is reflected in the next `request.state` regardless).
 
 ---
 

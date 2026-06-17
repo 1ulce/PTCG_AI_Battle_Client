@@ -2,7 +2,19 @@
 //!
 //! `wss://HOST/ai-battle/v1/connect` (TLS) または `ws://HOST:PORT` (平文) に繋ぎ、先頭 subscribe
 //! を送ってから Request/Prompt を [`BotPolicy`](ptcg_dragapult_bots::bots::BotPolicy) で応答する。
-//! `--games N` で N 局繰り返す (1 局 1 接続)。
+//! `--games N` で N 局繰り返す (1 局 1 接続)。`--forever` で終わるたびに再接続し続ける
+//! (ladder に潜り続ける用途。1 局のエラーはバックオフして再試行、Ctrl-C まで継続)。
+//!
+//! 各局のライフサイクルを stderr に要約表示する: 対戦相手の探索中 → 待機中 (経過秒) →
+//! マッチ成立 (相手 / 自分の手番 / 待機時間) → 勝敗 (理由 / 対局時間 / 通算成績)。
+//! 受信 event の逐次ダンプ (`[event] …`) は既定で抑止し、`--verbose` のときだけ出す
+//! (棋譜 match.log / raw.jsonl には verbose 無しでも全 event が残る)。
+//!
+//! 1 局の途中で接続が切れた場合は、保持した `session_token` + `from_seq` で**同じ対局へ自動再接続**
+//! する (サーバは欠落 event を `replayed=true`、保留中の request/prompt を `resent=true` で再送)。
+//! またサーバの非 fatal な `illegal_action` / `illegal_choice` には、保証された合法手 /
+//! `RandomPolicy` で**同じ request_id に再応答**して、無応答による時間切れ負け (`FlagFall`) を避ける。
+//! (protocol §3 error / §4 subscribe を参照)
 //!
 //! ## 使い方
 //!
@@ -21,23 +33,38 @@
 
 use std::fmt::Write as _;
 use std::io::Write as _;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use rand::SeedableRng;
 use rand_chacha::ChaCha20Rng;
 
-use ptcg_dragapult_bots::bots::{self};
+use ptcg_dragapult_bots::bots::{self, BotPolicy};
 use ptcg_dragapult_bots::cards::CardFacts;
 use ptcg_dragapult_bots::deck::DeckList;
 use ptcg_dragapult_bots::transport::{TransportError, WsClient};
+use ptcg_dragapult_bots::wire::action::ActionDto;
 use ptcg_dragapult_bots::wire::event::{EventDto, WirePlayerId};
 use ptcg_dragapult_bots::wire::protocol::{
-    ChoiceMsg, ClientMessage, PongMsg, PromptMsg, RequestMsg, ResponseMsg, ServerMessage,
-    SubscribeMsg,
+    ChoiceMsg, ClientMessage, ErrorCode, ErrorMsg, PongMsg, PromptMsg, RequestMsg, ResponseMsg,
+    ServerMessage, SubscribeMsg, WirePlayer,
 };
 use ptcg_dragapult_bots::wire::state::{PlayerView, PokemonInPlayDto, StateDto};
 
 const DEFAULT_CARDS_DIR: &str = "data/pokemon-card-data/cards";
 const DEFAULT_LOG_DIR: &str = "target/matches";
+/// `--forever` でエラーが出たとき、次の再接続まで待つ時間 (サーバへの連打回避)。
+const RETRY_BACKOFF: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// 1 局の途中で切れたときの再接続リトライ上限と基本バックオフ (ms、試行回数で線形に伸ばす)。
+/// 棋譜命名用の `SystemTime` と同様、接続管理専用で bot 判断や `rng` には一切渡さないため
+/// シード固定の再現性には影響しない。
+const RECONNECT_MAX_ATTEMPTS: u32 = 5;
+const RECONNECT_BACKOFF_MS: u64 = 500;
+/// マッチング待機中に `待機中… Ns` を出す間隔 (秒)。
+const TICKER_INTERVAL_SECS: u64 = 15;
 
 fn main() {
     if let Err(e) = run() {
@@ -52,6 +79,9 @@ struct Config {
     bot: String,
     seed: u64,
     games: u32,
+    forever: bool,
+    /// `[event] seq=…` の逐次ダンプを stderr に出すか。既定 false (要点だけの要約表示)。
+    verbose: bool,
     deck_path: Option<String>,
     cards_dir: String,
     log_dir: String,
@@ -69,6 +99,8 @@ struct Endpoint {
     secure: bool,
 }
 
+// CLI のオーケストレーション本体 (引数検証 → ゲームループ → 要約表示) なので長くなる。
+#[allow(clippy::too_many_lines)]
 fn run() -> Result<(), String> {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let Some(cfg) = parse_args(&argv)? else {
@@ -102,20 +134,33 @@ fn run() -> Result<(), String> {
     };
 
     let scheme = if endpoint.secure { "wss" } else { "ws" };
+    let games_label = if cfg.forever {
+        "forever".to_string()
+    } else {
+        cfg.games.to_string()
+    };
     eprintln!(
-        "[connect] {scheme}://{}:{}/ai-battle/v1/connect  bot={}  intent={}  games={}",
+        "[connect] {scheme}://{}:{}/ai-battle/v1/connect  bot={}  intent={}  games={games_label}",
         endpoint.host,
         endpoint.port,
         cfg.bot,
         intent_label(&cfg),
-        cfg.games
     );
 
     // 棋譜ディレクトリの命名用。日時は「保存場所の名前」だけに使い、bot 判断や乱数には一切渡さない
     // (シード固定の再現性は壊さない)。
     let run_stamp = utc_stamp();
-    for game in 0..cfg.games {
-        let game_seed = cfg.seed.wrapping_add(u64::from(game));
+    // --forever: ladder などに潜り続ける。1 局 1 接続なので、ループのたびに再 subscribe = 再マッチ。
+    // 通常終了は即再キュー、エラー時のみ短いバックオフを挟んでサーバへの連打を避ける。
+    let mut tally = Tally::default();
+    // Instant は接続管理・表示専用で、bot 判断や rng には一切渡さない (再現性に影響しない)。
+    let mut last_end: Option<Instant> = None;
+    let mut game: u64 = 0;
+    loop {
+        if !cfg.forever && game >= u64::from(cfg.games) {
+            break;
+        }
+        let game_seed = cfg.seed.wrapping_add(game);
         let match_dir = std::path::Path::new(&cfg.log_dir).join(format!(
             "{run_stamp}-{}-vs-{}-seed{game_seed}",
             sanitize(&cfg.bot),
@@ -134,11 +179,11 @@ fn run() -> Result<(), String> {
                 None
             }
         };
-        let summary = run_one_game(
+        let since_prev = last_end.map(|t| t.elapsed());
+        let result = run_one_game(
             &endpoint,
             &cfg.bot,
             &cards,
-            game_seed,
             &Subscribe {
                 participant_id: &cfg.participant_id,
                 auth_token: &cfg.auth_token,
@@ -147,12 +192,45 @@ fn run() -> Result<(), String> {
                 vs_bot: &cfg.vs,
                 decklist: decklist.as_ref(),
             },
+            &GameParams {
+                seed: game_seed,
+                game_no: game + 1,
+                since_prev,
+                verbose: cfg.verbose,
+            },
             logger.as_mut(),
-        )?;
-        if let Some(l) = logger.as_mut() {
-            l.human(&format!("\n=== RESULT: {summary} ==="));
+        );
+        match result {
+            Ok(report) => {
+                tally.record(report.outcome);
+                if let Some(l) = logger.as_mut() {
+                    l.human(&format!("\n=== RESULT: {} ===", report.summary));
+                }
+                eprintln!(
+                    "[connect] #{} 結果: {} vs {} — 対局 {}s ｜ 通算 {tally}（{}）",
+                    game + 1,
+                    outcome_label(report.outcome),
+                    report.opponent,
+                    report.game.as_secs(),
+                    report.summary,
+                );
+                last_end = Some(Instant::now());
+            }
+            Err(e) => {
+                // 単発実行ならそのまま失敗で終わる。--forever のときは 1 局のエラー
+                // (切断・再接続失敗・一時的なマッチ失敗等) で全体を落とさず、バックオフして潜り直す。
+                if !cfg.forever {
+                    return Err(e);
+                }
+                eprintln!(
+                    "[connect] #{} エラー: {e} — {}s 後に再試行",
+                    game + 1,
+                    RETRY_BACKOFF.as_secs()
+                );
+                std::thread::sleep(RETRY_BACKOFF);
+            }
         }
-        eprintln!("[connect] game {} done — {summary}", game + 1);
+        game += 1;
     }
     Ok(())
 }
@@ -163,6 +241,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
     let mut bot = "random".to_string();
     let mut seed: u64 = 42;
     let mut games: u32 = 1;
+    let mut forever = false;
+    let mut verbose = false;
     let mut deck_path: Option<String> = None;
     let mut cards_dir = DEFAULT_CARDS_DIR.to_string();
     let mut log_dir = DEFAULT_LOG_DIR.to_string();
@@ -192,6 +272,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
                     .parse()
                     .map_err(|e: std::num::ParseIntError| e.to_string())?;
             }
+            "--forever" => forever = true,
+            "--verbose" | "-v" => verbose = true,
             "--deck" => deck_path = Some(next("--deck")?),
             "--cards-dir" => cards_dir = next("--cards-dir")?,
             "--log-dir" => log_dir = next("--log-dir")?,
@@ -214,6 +296,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
         bot,
         seed,
         games,
+        forever,
+        verbose,
         deck_path,
         cards_dir,
         log_dir,
@@ -308,22 +392,191 @@ struct Subscribe<'a> {
     decklist: Option<&'a DeckList>,
 }
 
+/// 1 局の結果区分 (要約表示・通算集計用)。
+#[derive(Clone, Copy)]
+enum Outcome {
+    Win,
+    Loss,
+    Draw,
+}
+
+/// 結果区分の日本語ラベル。
+fn outcome_label(o: Outcome) -> &'static str {
+    match o {
+        Outcome::Win => "勝ち",
+        Outcome::Loss => "負け",
+        Outcome::Draw => "引分",
+    }
+}
+
+/// `subscribed.your_player` (WirePlayer) と `game_end.winner` (WirePlayerId) は別型なので橋渡しする。
+fn same_player(a: WirePlayer, b: WirePlayerId) -> bool {
+    matches!(
+        (a, b),
+        (WirePlayer::P1, WirePlayerId::P1) | (WirePlayer::P2, WirePlayerId::P2)
+    )
+}
+
+/// 自分の手番と勝者から勝敗を判定する。winner=None は引き分け。
+fn classify(your: Option<WirePlayer>, winner: Option<WirePlayerId>) -> Outcome {
+    match (your, winner) {
+        (_, None) => Outcome::Draw,
+        (Some(y), Some(w)) if same_player(y, w) => Outcome::Win,
+        (_, Some(_)) => Outcome::Loss,
+    }
+}
+
+/// 通算成績 (W/L/D)。`--forever` で局をまたいで積み上げる。
+#[derive(Default, Clone, Copy)]
+struct Tally {
+    wins: u32,
+    losses: u32,
+    draws: u32,
+}
+
+impl Tally {
+    fn record(&mut self, o: Outcome) {
+        match o {
+            Outcome::Win => self.wins += 1,
+            Outcome::Loss => self.losses += 1,
+            Outcome::Draw => self.draws += 1,
+        }
+    }
+}
+
+impl std::fmt::Display for Tally {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}勝{}敗{}分", self.wins, self.losses, self.draws)
+    }
+}
+
+/// `run_one_game` に渡す 1 局分のパラメータ (引数を束ねる)。
+#[derive(Clone, Copy)]
+struct GameParams {
+    seed: u64,
+    /// 通算局番号 (1 始まり、表示用)。
+    game_no: u64,
+    /// 前局終了からの経過 (待機表示用)。初局は None。
+    since_prev: Option<Duration>,
+    /// 受信 event を逐次ダンプするか (`--verbose`)。
+    verbose: bool,
+}
+
+/// `run_one_game` が 1 局終えて返す要約 (呼び元が通算集計・結果表示に使う)。
+struct GameReport {
+    summary: String,
+    outcome: Outcome,
+    opponent: String,
+    /// マッチ成立から終局までの実時間 (表示専用)。
+    game: Duration,
+}
+
+/// マッチング待機中、`待機中… Ns` を一定間隔で stderr に出す軽量ワーカ。
+/// 別スレッドで経過秒を表示するだけで、bot 判断や `rng` には一切触れない
+/// (棋譜命名の `SystemTime` と同様、シード固定の再現性に影響しない)。
+struct Ticker {
+    stop: Arc<AtomicBool>,
+    handle: Option<JoinHandle<()>>,
+}
+
+impl Ticker {
+    /// 待機表示を開始する。`game_no` は通算局番号、`since_prev` は前局終了からの経過。
+    fn start(game_no: u64, since_prev: Option<Duration>) -> Self {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stop);
+        let started = Instant::now();
+        let handle = std::thread::spawn(move || {
+            let mut next_at = TICKER_INTERVAL_SECS;
+            while !flag.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(250));
+                let secs = started.elapsed().as_secs();
+                if secs >= next_at {
+                    next_at += TICKER_INTERVAL_SECS;
+                    let prev = since_prev.map_or_else(String::new, |d| {
+                        format!("（前局終了から {}s）", d.as_secs() + secs)
+                    });
+                    eprintln!("[connect] #{game_no} 待機中… マッチング待ち {secs}s{prev}");
+                }
+            }
+        });
+        Self {
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    /// 表示を止めてスレッドを回収する (マッチ成立 / 局終了 / エラー時)。冪等。
+    fn stop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+impl Drop for Ticker {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// 1 接続をまたいで保持する状態。再接続 (`session_token` + `from_seq` で同一マッチを再開) と
+/// エラー再応答 (直近の request/prompt に対し合法手で応答し直す) に必要な最小限を覚えておく。
+#[derive(Default)]
+struct LoopState {
+    /// `subscribed` で受け取ったマッチ ID / 再接続トークン。再接続 subscribe に載せる。
+    match_id: String,
+    session_token: String,
+    /// 受信済み event の最大 seq。再接続の `from_seq` と `pong.last_seen_seq` に使う。
+    last_seq: u64,
+    /// 直近の request / prompt。サーバが非 fatal な illegal_* を返したとき、同じ request_id に
+    /// 合法手で再応答するために保持する。
+    last_request: Option<RequestMsg>,
+    last_prompt: Option<PromptMsg>,
+    /// `--verbose` 指定時のみ受信 event を [event] 行でダンプする。
+    verbose: bool,
+    /// `subscribed` で確定する自分の手番 / 対戦相手 ID (要約表示・勝敗判定用)。
+    your_player: Option<WirePlayer>,
+    opponent: String,
+    /// `game_end` で確定する (勝者, 理由)。winner=None は引き分け。
+    ended: Option<(Option<WirePlayerId>, String)>,
+}
+
 /// 1 局分: WS 接続 → subscribe → Request/Prompt を bot で応答 → GameEnd で終了。
+/// 途中で切れたら `session_token` + `from_seq` で同じ対局へ再接続を試みる。
 fn run_one_game(
     endpoint: &Endpoint,
     bot_name: &str,
     cards: &CardFacts,
-    seed: u64,
     sub: &Subscribe<'_>,
+    params: &GameParams,
     mut log: Option<&mut MatchLogger>,
-) -> Result<String, String> {
+) -> Result<GameReport, String> {
+    let GameParams {
+        seed,
+        game_no,
+        since_prev,
+        verbose,
+    } = *params;
+    eprintln!(
+        "[connect] #{game_no} 対戦相手を探索中…{}",
+        since_prev.map_or_else(String::new, |d| format!(
+            "（前局終了から {}s）",
+            d.as_secs()
+        ))
+    );
     let mut tx = WsClient::connect(&endpoint.host, endpoint.port, endpoint.secure)
         .map_err(|e| format!("connect {}:{}: {e}", endpoint.host, endpoint.port))?;
     let mut policy = bots::build(bot_name, cards).ok_or("unknown bot")?;
     let mut seed_bytes = [0u8; 32];
     seed_bytes[..8].copy_from_slice(&seed.to_le_bytes());
     let mut rng = ChaCha20Rng::from_seed(seed_bytes);
+    let mut state = LoopState {
+        verbose,
+        ..Default::default()
+    };
 
+    // 初回 subscribe (intent 付き)。再接続時は reconnect() が別の subscribe を送る。
     let subscribe = ClientMessage::Subscribe(SubscribeMsg {
         match_id: String::new(),
         session_token: String::new(),
@@ -341,36 +594,135 @@ fn run_one_game(
     tx.send(&subscribe)
         .map_err(|e| format!("send subscribe: {e}"))?;
 
-    let mut summary = "disconnected".to_string();
+    // マッチ待機の経過表示。最初のメッセージ (subscribed) が来たら止める (Drop でも確実に停止)。
+    let wait_start = Instant::now();
+    let mut ticker = Ticker::start(game_no, since_prev);
+    let mut match_start: Option<Instant> = None;
+
     loop {
         let msg = match tx.recv() {
             Ok(m) => m,
-            Err(TransportError::Closed) => break,
+            Err(TransportError::Closed) => {
+                // subscribed 前 (session_token 未取得) に切れたら再開しようがないので諦める。
+                if state.session_token.is_empty() {
+                    eprintln!("[connect] disconnected before subscribe completed; giving up");
+                    break;
+                }
+                if let Some(new_tx) = reconnect(endpoint, &state, log.as_deref_mut()) {
+                    tx = new_tx;
+                    continue;
+                }
+                eprintln!(
+                    "[connect] reconnect failed after {RECONNECT_MAX_ATTEMPTS} attempts; giving up"
+                );
+                break;
+            }
             Err(e) => return Err(format!("recv: {e}")),
         };
         if let Some(l) = &mut log {
             l.raw("recv", &msg);
         }
-        if let Some(s) = handle_server_msg(msg, &mut policy, &mut rng, &mut tx, log.as_deref_mut())?
-        {
-            summary = s;
+        let ended = handle_server_msg(
+            msg,
+            &mut policy,
+            &mut rng,
+            &mut tx,
+            &mut state,
+            log.as_deref_mut(),
+        )?;
+        // subscribed で自分の手番が確定した瞬間 = マッチ成立。待機表示を止めて一報する。
+        if match_start.is_none() {
+            if let Some(yp) = state.your_player {
+                ticker.stop();
+                match_start = Some(Instant::now());
+                eprintln!(
+                    "[connect] #{game_no} マッチ成立 vs {} （自分={yp:?}）— 待機 {}s",
+                    state.opponent,
+                    wait_start.elapsed().as_secs()
+                );
+            }
+        }
+        if ended.is_some() {
             break;
         }
     }
-    Ok(summary)
+    ticker.stop();
+
+    // game_end まで到達せず切れたら結果なし。--forever 側はこれをエラー扱いで再潜行する。
+    let game = match_start.map_or(Duration::ZERO, |m| m.elapsed());
+    let Some((winner, reason)) = state.ended.take() else {
+        return Err("disconnected before game end".to_string());
+    };
+    Ok(GameReport {
+        summary: game_end_summary(winner, &reason),
+        outcome: classify(state.your_player, winner),
+        opponent: state.opponent.clone(),
+        game,
+    })
+}
+
+/// 切断後の再接続。`session_token` + `match_id` + `from_seq=last_seq` で同じ対局の再開を依頼する。
+/// 成功すると再接続済みの [`WsClient`] を返す。`RECONNECT_MAX_ATTEMPTS` 回失敗したら `None`。
+/// 待ち時間は接続管理専用で、bot 判断や `rng` には渡さない (再現性に影響しない)。
+fn reconnect(
+    endpoint: &Endpoint,
+    state: &LoopState,
+    mut log: Option<&mut MatchLogger>,
+) -> Option<WsClient> {
+    for attempt in 1..=RECONNECT_MAX_ATTEMPTS {
+        std::thread::sleep(std::time::Duration::from_millis(
+            RECONNECT_BACKOFF_MS * u64::from(attempt),
+        ));
+        eprintln!("[connect] reconnect attempt {attempt}/{RECONNECT_MAX_ATTEMPTS} …");
+        let Ok(mut tx) = WsClient::connect(&endpoint.host, endpoint.port, endpoint.secure) else {
+            continue;
+        };
+        let resub = ClientMessage::Subscribe(SubscribeMsg {
+            match_id: state.match_id.clone(),
+            session_token: state.session_token.clone(),
+            from_seq: state.last_seq,
+            ..Default::default()
+        });
+        if let Some(l) = &mut log {
+            l.raw("send", &resub);
+        }
+        if tx.send(&resub).is_ok() {
+            eprintln!(
+                "[connect] reconnected (resume match {} from_seq {})",
+                state.match_id, state.last_seq
+            );
+            if let Some(l) = &mut log {
+                l.human(&format!(
+                    "[reconnect] resumed match {} from_seq {}",
+                    state.match_id, state.last_seq
+                ));
+            }
+            return Some(tx);
+        }
+    }
+    None
 }
 
 /// 受信 1 メッセージを処理する。`request`/`prompt`/`ping` には応答を送り返す。
 /// `GameEnd` を受けたら `Some(summary)` を返し、呼び元のループを終わらせる。
+/// 再接続・エラー再応答に要る情報 (session_token / last_seq / 直近 request-prompt) は
+/// `state` に記録する。
 fn handle_server_msg(
     msg: ServerMessage,
     policy: &mut Box<dyn bots::BotPolicy>,
     rng: &mut ChaCha20Rng,
     tx: &mut WsClient,
+    state: &mut LoopState,
     mut log: Option<&mut MatchLogger>,
 ) -> Result<Option<String>, String> {
     match msg {
         ServerMessage::Subscribed(s) => {
+            // 再接続に要る match_id / session_token を控える (再接続時は最新値で上書き)。
+            state.match_id.clone_from(&s.match_id);
+            state.session_token.clone_from(&s.session_token);
+            // 要約表示・勝敗判定に要る自分の手番 / 対戦相手を控える。
+            state.your_player = Some(s.your_player);
+            state.opponent.clone_from(&s.opponent.ai_id);
             if let Some(l) = &mut log {
                 l.human(&format!(
                     "=== MATCH {} — you are {:?} vs {} ===",
@@ -383,10 +735,19 @@ fn handle_server_msg(
             if let Some(l) = &mut log {
                 l.human(&format!("[error] {err:?}"));
             }
+            // 非 fatal な illegal_action / illegal_choice はサーバが同じ request_id への
+            // 返答を待っている。無応答だと時間切れ負けするので合法手で再応答する。
+            if !err.fatal {
+                recover_from_error(&err, rng, tx, state, log.as_deref_mut())?;
+            }
         }
         ServerMessage::Event(ev) => {
-            // 流れログ: 受信した event の seq / actor / 中身を 1 行で表示する。
-            eprintln!("[event] seq={} actor={:?} {:?}", ev.seq, ev.actor, ev.event);
+            // 受信済みの最大 seq を控える (再接続の from_seq / pong に使う)。
+            state.last_seq = state.last_seq.max(ev.seq);
+            // 流れログ: --verbose のときだけ全 event を stderr にダンプ (棋譜には常に残す)。
+            if state.verbose {
+                eprintln!("[event] seq={} actor={:?} {:?}", ev.seq, ev.actor, ev.event);
+            }
             if let Some(l) = &mut log {
                 l.human(&format!(
                     "[event] seq={} actor={:?} {:?}",
@@ -394,6 +755,7 @@ fn handle_server_msg(
                 ));
             }
             if let EventDto::GameEnd { winner, reason } = &ev.event {
+                state.ended = Some((*winner, reason.clone()));
                 return Ok(Some(game_end_summary(*winner, reason)));
             }
         }
@@ -408,9 +770,12 @@ fn handle_server_msg(
                 l.human(&format!("  >> chose: {}", compact(&action)));
             }
             let resp = ClientMessage::Response(ResponseMsg {
-                request_id: req.request_id,
+                request_id: req.request_id.clone(),
                 action,
             });
+            // illegal_action 再応答に備えてこの request を控える (新しい request は prompt を無効化)。
+            state.last_request = Some(req);
+            state.last_prompt = None;
             if let Some(l) = &mut log {
                 l.raw("send", &resp);
             }
@@ -428,7 +793,83 @@ fn handle_server_msg(
                 ));
             }
             let chc = ClientMessage::Choice(ChoiceMsg {
-                request_id: p.request_id,
+                request_id: p.request_id.clone(),
+                selected: choice.selected,
+                counts: choice.counts,
+                yes: choice.yes,
+                branch_index: choice.branch_index,
+            });
+            // illegal_choice 再応答に備えてこの prompt を控える。
+            state.last_prompt = Some(p);
+            if let Some(l) = &mut log {
+                l.raw("send", &chc);
+            }
+            tx.send(&chc).map_err(|e| format!("send choice: {e}"))?;
+        }
+        ServerMessage::Ping(_) => {
+            let pong = ClientMessage::Pong(PongMsg {
+                last_seen_seq: state.last_seq,
+            });
+            if let Some(l) = &mut log {
+                l.raw("send", &pong);
+            }
+            tx.send(&pong).map_err(|e| format!("send pong: {e}"))?;
+        }
+    }
+    Ok(None)
+}
+
+/// 非 fatal な `illegal_action` / `illegal_choice` への再応答。サーバは `related_request_id` への
+/// 返答を待っているので、控えておいた直近 request/prompt に対して**確実に合法な手**で応答し直す。
+/// これをしないと bot が無応答のまま 30 秒で時間切れ負け (`FlagFall`) する (protocol §3 error)。
+/// 元の choose_* を呼び直さない (同じ非合法手を再生産して無限ループになるのを避ける) のが要点。
+fn recover_from_error(
+    err: &ErrorMsg,
+    rng: &mut ChaCha20Rng,
+    tx: &mut WsClient,
+    state: &LoopState,
+    mut log: Option<&mut MatchLogger>,
+) -> Result<(), String> {
+    let Some(rid) = err.related_request_id.as_deref() else {
+        return Ok(());
+    };
+    match err.code {
+        ErrorCode::IllegalAction => {
+            // 控えた request と request_id が一致するときだけ、合法手フォールバックで再応答。
+            let Some(req) = state.last_request.as_ref().filter(|r| r.request_id == rid) else {
+                return Ok(());
+            };
+            let action = safe_fallback_action(&req.legal_actions);
+            if let Some(l) = &mut log {
+                l.human(&format!(
+                    "  >> recover(illegal_action): {}",
+                    compact(&action)
+                ));
+            }
+            let resp = ClientMessage::Response(ResponseMsg {
+                request_id: rid.to_string(),
+                action,
+            });
+            if let Some(l) = &mut log {
+                l.raw("send", &resp);
+            }
+            tx.send(&resp)
+                .map_err(|e| format!("send recovery response: {e}"))?;
+        }
+        ErrorCode::IllegalChoice => {
+            // prompt は kind ごとに応答形が違うので、全 kind に安全な RandomPolicy に委譲する。
+            let Some(p) = state.last_prompt.as_ref().filter(|p| p.request_id == rid) else {
+                return Ok(());
+            };
+            let choice = bots::RandomPolicy.choose_prompt(p, rng);
+            if let Some(l) = &mut log {
+                l.human(&format!(
+                    "  >> recover(illegal_choice): selected={:?} counts={:?} yes={:?} branch={:?}",
+                    choice.selected, choice.counts, choice.yes, choice.branch_index
+                ));
+            }
+            let chc = ClientMessage::Choice(ChoiceMsg {
+                request_id: rid.to_string(),
                 selected: choice.selected,
                 counts: choice.counts,
                 yes: choice.yes,
@@ -437,17 +878,24 @@ fn handle_server_msg(
             if let Some(l) = &mut log {
                 l.raw("send", &chc);
             }
-            tx.send(&chc).map_err(|e| format!("send choice: {e}"))?;
+            tx.send(&chc)
+                .map_err(|e| format!("send recovery choice: {e}"))?;
         }
-        ServerMessage::Ping(_) => {
-            let pong = ClientMessage::Pong(PongMsg { last_seen_seq: 0 });
-            if let Some(l) = &mut log {
-                l.raw("send", &pong);
-            }
-            tx.send(&pong).map_err(|e| format!("send pong: {e}"))?;
-        }
+        // 他コードは再応答で復帰できない (ログのみ)。fatal は呼び元で除外済み。
+        _ => {}
     }
-    Ok(None)
+    Ok(())
+}
+
+/// 必ず合法な手にフォールバックする (illegal_action 再応答用)。最も無害な `EndTurn` があれば
+/// それを、無ければ列挙の先頭を返す (どちらもサーバが `legal_actions` に入れた手なので確実に合法)。
+fn safe_fallback_action(legal: &[ActionDto]) -> ActionDto {
+    legal
+        .iter()
+        .find(|a| matches!(a, ActionDto::EndTurn))
+        .or_else(|| legal.first())
+        .cloned()
+        .unwrap_or(ActionDto::EndTurn)
 }
 
 /// マッチ棋譜を 2 ファイルに残す: `raw.jsonl` (送受信 JSON 全文) と `match.log` (人間可読)。
@@ -601,6 +1049,10 @@ OPTIONS:
     --bot NAME                random | dragapult-takeuchi | dragapult-yopifutto (既定 random)
     --deck PATH               持参デッキ YAML (BYO)
     --games N                 繰り返し試合数 (既定 1)
+    --forever                 1 局終わるたびに再接続して潜り続ける (ladder 用、--games を無視)。
+                              Ctrl-C まで継続。1 局のエラーは数秒バックオフして再試行
+    --verbose, -v             受信した全 event を [event] 行で逐次表示する (既定は要約のみ)。
+                              要約なしでも棋譜 (match.log / raw.jsonl) には全 event が残る
     --seed S                  乱数シード (既定 42)
     --cards-dir DIR           pokemon-card-data の cards ディレクトリ (既定 data/pokemon-card-data/cards)
     --log-dir DIR             棋譜の保存先 (既定 target/matches)。各局を 1 ディレクトリに保存
@@ -612,10 +1064,36 @@ OPTIONS:
 mod tests {
     use super::{
         fmt_utc, format_pokemon, game_end_summary, intent_label, opp_label, parse_ws_server,
-        sanitize, Config,
+        safe_fallback_action, sanitize, ActionDto, Config,
     };
+    use ptcg_dragapult_bots::wire::action::EntityId;
     use ptcg_dragapult_bots::wire::event::WirePlayerId;
     use ptcg_dragapult_bots::wire::state::PokemonInPlayDto;
+
+    #[test]
+    fn safe_fallback_prefers_end_turn_then_first() {
+        // EndTurn があれば最も無害なのでそれを選ぶ (順序に依らず)。
+        let legal = vec![ActionDto::UseAttack { attack_index: 0 }, ActionDto::EndTurn];
+        assert_eq!(safe_fallback_action(&legal), ActionDto::EndTurn);
+
+        // EndTurn が無ければ列挙の先頭 (確実に合法)。
+        let legal = vec![ActionDto::Concede, ActionDto::UseAttack { attack_index: 1 }];
+        assert_eq!(safe_fallback_action(&legal), ActionDto::Concede);
+
+        // 空でもパニックせず EndTurn を返す (実際にはサーバが空 legal_actions を送らない防御策)。
+        assert_eq!(safe_fallback_action(&[]), ActionDto::EndTurn);
+
+        // entity を伴う手も先頭ならそのまま返る。
+        let legal = vec![ActionDto::DiscardFossil {
+            entity_id: EntityId(7),
+        }];
+        assert_eq!(
+            safe_fallback_action(&legal),
+            ActionDto::DiscardFossil {
+                entity_id: EntityId(7)
+            }
+        );
+    }
 
     #[test]
     fn game_end_summary_renders_draw_for_none() {
@@ -641,6 +1119,8 @@ mod tests {
             bot: "dragapult-takeuchi".to_string(),
             seed: 42,
             games: 1,
+            forever: false,
+            verbose: false,
             deck_path: None,
             cards_dir: String::new(),
             log_dir: String::new(),

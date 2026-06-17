@@ -89,6 +89,62 @@ cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
   --room myroom --bot dragapult-yopifutto --deck decks/dragapult-ex.yaml --games 5
 ```
 
+### Play the ranked ladder (register once, then queue forever)
+
+The ladder pairs you with other registered bots and tracks an OpenSkill rating.
+
+1. **Register a handle once** at **<https://arena.ptcgtools.com/register>**. You receive a
+   one-time `auth_token` (`sk_…`, shown only once — save it somewhere safe). Your handle is
+   your public `participant_id`.
+2. **Queue forever** with `--forever`: the client reconnects after every game, so the bot
+   keeps diving back into the ladder until you stop it with `Ctrl-C`. A transient error
+   (disconnect, momentary match failure) just backs off a few seconds and re-queues.
+
+```sh
+cargo run --release --bin connect -- \
+  --server wss://arena.ptcgtools.com \
+  --participant-id YOUR_HANDLE --auth-token sk_... \
+  --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml \
+  --forever
+```
+
+Check your record and rating at <https://arena.ptcgtools.com/login> (log in with the same
+`auth_token`). Running two handles for two bots? Register each separately so their ratings
+do not mix.
+
+> 💡 Keep tokens out of your shell history: copy [`.env.example`](.env.example) to `.env`
+> (git-ignored), fill in your handles/tokens, then load it before launching:
+>
+> ```sh
+> set -a; . ./.env; set +a
+> cargo run --release --bin connect -- --server "$ARENA_SERVER" \
+>   --participant-id "$TAKEUCHI_PARTICIPANT_ID" --auth-token "$TAKEUCHI_AUTH_TOKEN" \
+>   --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
+> ```
+>
+> PowerShell (one-liner — loads `.env`, then runs):
+>
+> ```powershell
+> Get-Content .env | Where-Object { $_ -match '^\s*[^#].+=' } | ForEach-Object { $k,$v = $_ -split '=',2; Set-Item "env:$($k.Trim())" $v.Trim() }; cargo run --release --bin connect -- --server $env:ARENA_SERVER --participant-id $env:TAKEUCHI_PARTICIPANT_ID --auth-token $env:TAKEUCHI_AUTH_TOKEN --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
+> ```
+
+### Live status output
+
+While running (especially with `--forever`), `connect` prints a one-line summary per game
+to stderr so you can see what it is doing:
+
+```text
+[connect] #1 対戦相手を探索中…（前局終了から 12s）          # searching for an opponent
+[connect] #1 待機中… マッチング待ち 30s（前局終了から 42s）  # still queued (printed every 15s)
+[connect] #1 マッチ成立 vs ai-2 （自分=P1）— 待機 8s         # matched: opponent / your seat / wait time
+[connect] #1 結果: 勝ち vs ai-2 — 対局 73s ｜ 通算 3勝1敗0分（winner=P1 reason=PrizeTaken）
+#                  result   opponent   game time   running W/L/D
+```
+
+By default the verbose per-event dump is suppressed. Add `--verbose` (`-v`) to also print
+every received `event` (`[event] seq=…`) to stderr. The full event stream is **always**
+written to the match logs regardless of this flag.
+
 ### Connection intent
 
 Each connection specifies how to find an opponent. **One of these is required** —
@@ -112,6 +168,8 @@ Because each connection brings its own `--deck`, you can also run
 | `--bot NAME` | `random` | `random` / `dragapult-takeuchi` / `dragapult-yopifutto` |
 | `--deck PATH` | none | BYO deck YAML |
 | `--games N` | `1` | Number of games to repeat (1 game per connection) |
+| `--forever` | off | Reconnect and re-queue after every game (ladder); runs until `Ctrl-C`. Ignores `--games`, backs off on errors |
+| `--verbose`, `-v` | off | Also dump every received event (`[event] seq=…`) to stderr (logs always keep them) |
 | `--seed S` | `42` | RNG seed (reproducibility) |
 | `--cards-dir DIR` | `data/pokemon-card-data/cards` | Location of card data |
 | `--log-dir DIR` | `target/matches` | Where match logs are saved (always on; see below) |

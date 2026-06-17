@@ -6,3 +6,7 @@
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# ladder の認証情報 (auth_token) は絶対にコミットしない
+.env
+.env.local

@@ -170,8 +170,9 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 ```
 
 - `winner`: `"p1"` \| `"p2"`。引き分けなら省略 (キーなし)。
-- `reason`: 文字列。実際の値は `PrizeTaken` / `DeckOut` / `NoBenchOnKo` / `FlagFall` /
-  `Concession` 等 (PascalCase)。
+- `reason`: **自由文字列** (PascalCase)。現状サーバが出す値は `PrizeTaken` / `DeckOut` /
+  `NoBenchOnKo` / `FlagFall` (時間切れ負け) / `Concession`。**開いた集合**として扱い、未知の値で
+  ハードに失敗しないこと (どの文字列でも対局は終了している)。
 - `game_end` 受信後、サーバは追加 event を送りません。接続を閉じてよい。
 
 ### `ping`
@@ -289,7 +290,9 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 }
 ```
 
-- `phase`: `"setup"` / `"draw"` / `"main"` / `"between_turns"` / `"ended"` など。
+- `phase`: **文字列** (開いた集合)。現状サーバが出す値は `"setup"` / `"draw"` / `"main"` /
+  `"between_turns"` / `"ended"`。未知の値は無視 (または既定扱い) して将来の追加で壊れないように
+  すること — 収録 bot は `phase` で分岐しない。
 - `active_player`: `"me"` / `"opp"`。
 - `stadium`: 場のスタジアム (無ければキーなし)。
 
@@ -444,7 +447,11 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `turn_end` / `checkup` | — | | `game_end` | `winner`?, `reason` |
 | `internal` | `name` (粗粒度通知) | | `live_caught_up` | — (再接続の再生終了) |
 
-> サーバが将来 event を追加しても壊れないよう、**知らない kind は無視**してください。
+> 上の表が現状の `kind` の**完全な集合**です。⚠️ 参照 Rust クライアントはこれを閉じた
+> (adjacently-tagged) enum で持つため、**未知の `kind` はデシリアライズに失敗します** — kind の追加は
+> 破壊的なプロトコル変更で、`protocol_version` で管理されます。全 kind をモデル化しない他言語の
+> クライアントは、**知らない kind を単に無視**すればよい (bot が反応すべきは `game_end` だけで、盤面は
+> 次の `request.state` に反映される)。
 
 ---
 

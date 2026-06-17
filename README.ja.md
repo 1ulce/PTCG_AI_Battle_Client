@@ -86,6 +86,60 @@ cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
   --room myroom --bot dragapult-yopifutto --deck decks/dragapult-ex.yaml --games 5
 ```
 
+### ラダーに潜り続ける (一度登録 → 永続キュー)
+
+ladder は他の登録 bot とマッチし、OpenSkill レーティングを記録します。
+
+1. **一度だけ handle を登録**します: **<https://arena.ptcgtools.com/register>**。
+   1 回限り表示の `auth_token` (`sk_…`、再表示不可なので安全に保管) が発行されます。
+   handle が公開の `participant_id` になります。
+2. **`--forever` で潜り続ける**: 1 局終わるたびに再接続するので、`Ctrl-C` で止めるまで
+   ラダーに潜り直し続けます。一時的なエラー (切断・瞬間的なマッチ失敗) は数秒バックオフして
+   再キューします。
+
+```sh
+cargo run --release --bin connect -- \
+  --server wss://arena.ptcgtools.com \
+  --participant-id YOUR_HANDLE --auth-token sk_... \
+  --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml \
+  --forever
+```
+
+戦績とレートは <https://arena.ptcgtools.com/login> (同じ `auth_token` でログイン) で確認できます。
+2 つの bot を別々に走らせたいなら、レートが混ざらないよう **それぞれ別 handle で登録**してください。
+
+> 💡 token をシェル履歴に残さないコツ: [`.env.example`](.env.example) を `.env` (git 無視) に
+> コピーして handle / token を記入し、起動前に読み込む:
+>
+> ```sh
+> set -a; . ./.env; set +a
+> cargo run --release --bin connect -- --server "$ARENA_SERVER" \
+>   --participant-id "$TAKEUCHI_PARTICIPANT_ID" --auth-token "$TAKEUCHI_AUTH_TOKEN" \
+>   --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
+> ```
+>
+> PowerShell (ワンライナー — `.env` を読み込んでから実行):
+>
+> ```powershell
+> Get-Content .env | Where-Object { $_ -match '^\s*[^#].+=' } | ForEach-Object { $k,$v = $_ -split '=',2; Set-Item "env:$($k.Trim())" $v.Trim() }; cargo run --release --bin connect -- --server $env:ARENA_SERVER --participant-id $env:TAKEUCHI_PARTICIPANT_ID --auth-token $env:TAKEUCHI_AUTH_TOKEN --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
+> ```
+
+### ライブ状態表示
+
+実行中 (特に `--forever`)、`connect` は 1 局ごとの要約を 1 行ずつ stderr に出すので、
+いま何をしているか分かります:
+
+```text
+[connect] #1 対戦相手を探索中…（前局終了から 12s）          # 相手を探索中
+[connect] #1 待機中… マッチング待ち 30s（前局終了から 42s）  # まだキュー待ち (15 秒ごと)
+[connect] #1 マッチ成立 vs ai-2 （自分=P1）— 待機 8s         # マッチ成立: 相手 / 自分の手番 / 待機時間
+[connect] #1 結果: 勝ち vs ai-2 — 対局 73s ｜ 通算 3勝1敗0分（winner=P1 reason=PrizeTaken）
+#                  勝敗     相手      対局時間   通算 勝/敗/分
+```
+
+既定では冗長な逐次 event ダンプは抑止されます。`--verbose` (`-v`) を付けると受信した全 `event`
+(`[event] seq=…`) も stderr に出ます。event の全文はこのフラグに関係なく**常に棋譜に保存**されます。
+
 ### 接続 intent
 
 接続ごとに「どう相手を探すか」を指定します。**いずれか 1 つが必須**で、
@@ -107,6 +161,8 @@ intent 無指定の接続はサーバに拒否されます (相手無指定の�
 | `--bot NAME` | `random` | `random` / `dragapult-takeuchi` / `dragapult-yopifutto` |
 | `--deck PATH` | なし | 持参デッキ YAML |
 | `--games N` | `1` | 繰り返し対戦数 (1 局 1 接続) |
+| `--forever` | off | 1 局ごとに再接続して再キュー (ladder 用)。`Ctrl-C` まで継続、`--games` を無視、エラーはバックオフ |
+| `--verbose`, `-v` | off | 受信した全 event (`[event] seq=…`) も stderr に出す (棋譜には常に残る) |
 | `--seed S` | `42` | 乱数シード (再現性) |
 | `--cards-dir DIR` | `data/pokemon-card-data/cards` | カードデータの場所 |
 | `--log-dir DIR` | `target/matches` | 棋譜の保存先 (常時保存。下記参照) |
