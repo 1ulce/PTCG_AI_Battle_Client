@@ -101,6 +101,35 @@ pub fn pick_random_subset(rng: &mut ChaCha20Rng, pool: &[u32], min: u8, max: u8)
     indices.into_iter().take(n).map(|i| pool[i]).collect()
 }
 
+/// 「エネルギーを `units.required` 個選ぶ」choose_from_zone (`units` あり) に、個数の規則
+/// (`選んだ枚数 ≤ required ≤ 選んだカードの個数の合計`) を満たす選択を無作為に作る。
+///
+/// 候補を無作為な順に並べ、個数の合計が `required` に届いたところで止める (届く直前までの合計は
+/// `required` 未満で、1 枚は 1 個以上なので枚数は `required` 以下になる)。候補全体の個数の合計が
+/// `required` 以上のときだけサーバはこの prompt を出す (それ以下ならすべて自動で選ばれる)。
+#[must_use]
+pub fn pick_random_energy_units(
+    rng: &mut ChaCha20Rng,
+    pool: &[u32],
+    units: &crate::wire::protocol::EnergyUnitsDto,
+) -> Vec<u32> {
+    let mut indices: Vec<usize> = (0..pool.len()).collect();
+    for i in 0..indices.len() {
+        let j = rng.gen_range(i..indices.len());
+        indices.swap(i, j);
+    }
+    let mut picked = Vec::new();
+    let mut total = 0u32;
+    for i in indices {
+        if total >= units.required {
+            break;
+        }
+        picked.push(pool[i]);
+        total = total.saturating_add(units.option_units.get(i).copied().unwrap_or(1));
+    }
+    picked
+}
+
 // ============================================================================
 // 盤面読みヘルパー (ペルソナ非依存、各 bot で共有)
 // ============================================================================

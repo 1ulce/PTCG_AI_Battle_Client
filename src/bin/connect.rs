@@ -21,7 +21,7 @@
 //! ```text
 //! connect --server wss://arena.ptcgtools.com (--room ID | --vs NAME | --participant-id ID --auth-token TOK) \
 //!         --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml [--games N] [--seed S] \
-//!         [--cards-dir data/pokemon-card-data/cards]
+//!         [--name NAME] [--cards-dir data/pokemon-card-data/cards]
 //! ```
 //!
 //! intent (接続ごと、いずれか必須):
@@ -48,8 +48,8 @@ use ptcg_dragapult_bots::transport::{TransportError, WsClient};
 use ptcg_dragapult_bots::wire::action::ActionDto;
 use ptcg_dragapult_bots::wire::event::{EventDto, WirePlayerId};
 use ptcg_dragapult_bots::wire::protocol::{
-    ChoiceMsg, ClientMessage, ErrorCode, ErrorMsg, PongMsg, PromptMsg, RequestMsg, ResponseMsg,
-    ServerMessage, SubscribeMsg, WirePlayer,
+    ChoiceMsg, ClientMessage, DeckErrorDto, ErrorCode, ErrorMsg, PongMsg, PromptMsg, RequestMsg,
+    ResponseMsg, ServerMessage, SubscribeMsg, WirePlayer,
 };
 use ptcg_dragapult_bots::wire::state::{PlayerView, PokemonInPlayDto, StateDto};
 
@@ -90,6 +90,8 @@ struct Config {
     bucket: String,
     room: String,
     vs: String,
+    /// web の「進行中の対戦」等に出す表示名 (subscribe.display_name)。`--name` 省略時は bot 名。
+    name: String,
 }
 
 /// 接続先 (parse_ws_server の結果)。
@@ -191,6 +193,7 @@ fn run() -> Result<(), String> {
                 room: &cfg.room,
                 vs_bot: &cfg.vs,
                 decklist: decklist.as_ref(),
+                display_name: &cfg.name,
             },
             &GameParams {
                 seed: game_seed,
@@ -251,6 +254,7 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
     let mut bucket = String::new();
     let mut room = String::new();
     let mut vs = String::new();
+    let mut name = String::new();
 
     let mut iter = argv.iter();
     while let Some(arg) = iter.next() {
@@ -282,6 +286,7 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
             "--participant-id" => participant_id = next("--participant-id")?,
             "--auth-token" => auth_token = next("--auth-token")?,
             "--bucket" => bucket = next("--bucket")?,
+            "--name" => name = next("--name")?,
             "-h" | "--help" => {
                 eprintln!("{HELP}");
                 return Ok(None);
@@ -291,6 +296,10 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
     }
 
     let server = server.ok_or("connect requires --server wss://HOST (or ws://HOST:PORT)")?;
+    // 表示名を省略したら bot 名を使う (上流の connect と同じ)。
+    if name.is_empty() {
+        name.clone_from(&bot);
+    }
     Ok(Some(Config {
         server,
         bot,
@@ -306,6 +315,7 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
         bucket,
         room,
         vs,
+        name,
     }))
 }
 
@@ -390,6 +400,7 @@ struct Subscribe<'a> {
     room: &'a str,
     vs_bot: &'a str,
     decklist: Option<&'a DeckList>,
+    display_name: &'a str,
 }
 
 /// 1 局の結果区分 (要約表示・通算集計用)。
@@ -587,7 +598,7 @@ fn run_one_game(
         room: sub.room.to_string(),
         vs_bot: sub.vs_bot.to_string(),
         decklist: sub.decklist.cloned(),
-        display_name: String::new(),
+        display_name: sub.display_name.to_string(),
     });
     if let Some(l) = &mut log {
         l.raw("send", &subscribe);
@@ -735,6 +746,12 @@ fn handle_server_msg(
             eprintln!("[connect] server error: {err:?}");
             if let Some(l) = &mut log {
                 l.human(&format!("[error] {err:?}"));
+            }
+            // 持参デッキの検証拒否は、機械可読な理由 (deck_errors) を 1 行ずつ表示する。
+            if let Some(lines) = format_deck_errors(&err) {
+                for line in &lines {
+                    eprintln!("[connect] deck rejected: {line}");
+                }
             }
             // 非 fatal な illegal_action / illegal_choice はサーバが同じ request_id への
             // 返答を待っている。無応答だと時間切れ負けするので合法手で再応答する。
@@ -888,6 +905,52 @@ fn recover_from_error(
     Ok(())
 }
 
+/// `invalid_deck` エラーの `deck_errors` を人間向けの行にする (それ以外のエラーは `None`)。
+fn format_deck_errors(err: &ErrorMsg) -> Option<Vec<String>> {
+    if err.code != ErrorCode::InvalidDeck {
+        return None;
+    }
+    let errors = err.deck_errors.as_deref().unwrap_or_default();
+    Some(
+        errors
+            .iter()
+            .map(|e| match e {
+                DeckErrorDto::UnknownCard { slug } => format!("unknown card: {slug}"),
+                DeckErrorDto::ZeroCount { slug } => format!("count is 0: {slug}"),
+                DeckErrorDto::WrongSize { actual, expected } => {
+                    format!("deck has {actual} cards (must be {expected})")
+                }
+                DeckErrorDto::DuplicateExceeded {
+                    slug,
+                    count,
+                    name,
+                    slugs,
+                } => {
+                    let label = if name.is_empty() { slug } else { name };
+                    let cards = if slugs.is_empty() {
+                        slug.clone()
+                    } else {
+                        slugs.join(", ")
+                    };
+                    format!("too many copies of {label}: {count} ({cards})")
+                }
+                DeckErrorDto::AceSpecConflict { count } => {
+                    format!("more than one ACE SPEC: {count}")
+                }
+                DeckErrorDto::RadiantDistinctExceeded { distinct, count } => match count {
+                    Some(n) => {
+                        format!("more than one Radiant Pokemon: {n} cards ({distinct} kinds)")
+                    }
+                    None => format!("more than one Radiant Pokemon: {distinct} kinds"),
+                },
+                DeckErrorDto::UnsupportedRegulation { slug, mark } => {
+                    format!("regulation mark {mark} is not allowed: {slug}")
+                }
+            })
+            .collect(),
+    )
+}
+
 /// 必ず合法な手にフォールバックする (illegal_action 再応答用)。最も無害な `EndTurn` があれば
 /// それを、無ければ列挙の先頭を返す (どちらもサーバが `legal_actions` に入れた手なので確実に合法)。
 fn safe_fallback_action(legal: &[ActionDto]) -> ActionDto {
@@ -1002,6 +1065,9 @@ fn format_pokemon(p: &PokemonInPlayDto) -> String {
     if let Some(t) = &p.tool_attached {
         let _ = write!(s, " tool:{}", t.card.as_deref().unwrap_or("?"));
     }
+    if let Some(t) = &p.tool_attached_extra {
+        let _ = write!(s, " tool:{}", t.card.as_deref().unwrap_or("?"));
+    }
     if !p.status_conditions.is_empty() {
         let _ = write!(s, " [{}]", p.status_conditions.join(","));
     }
@@ -1059,16 +1125,18 @@ OPTIONS:
     --log-dir DIR             棋譜の保存先 (既定 target/matches)。各局を 1 ディレクトリに保存
     --room ID                 プライベートルーム intent
     --vs NAME                 サーバ内蔵 bot を相手に指定
-    --participant-id ID --auth-token TOK [--bucket B]   ladder intent";
+    --participant-id ID --auth-token TOK [--bucket B]   ladder intent
+    --name NAME               web の「進行中の対戦」等に出す表示名 (既定は --bot の名前。ladder では使われない)";
 
 #[cfg(test)]
 mod tests {
     use super::{
-        fmt_utc, format_pokemon, game_end_summary, intent_label, opp_label, parse_ws_server,
-        safe_fallback_action, sanitize, ActionDto, Config,
+        fmt_utc, format_deck_errors, format_pokemon, game_end_summary, intent_label, opp_label,
+        parse_args, parse_ws_server, safe_fallback_action, sanitize, ActionDto, Config,
     };
     use ptcg_dragapult_bots::wire::action::EntityId;
     use ptcg_dragapult_bots::wire::event::WirePlayerId;
+    use ptcg_dragapult_bots::wire::protocol::{DeckErrorDto, ErrorCode, ErrorMsg};
     use ptcg_dragapult_bots::wire::state::PokemonInPlayDto;
 
     #[test]
@@ -1142,6 +1210,7 @@ mod tests {
             bucket: String::new(),
             room: String::new(),
             vs: String::new(),
+            name: String::new(),
         }
     }
 
@@ -1207,6 +1276,60 @@ mod tests {
         };
         // HP は max-damage、状態異常は [..] で付く。エネ 0 なら E× は出ない。
         assert_eq!(format_pokemon(&p), "dragapult-ex#12 HP260/320 [burned]");
+    }
+
+    /// `--name` を省略すると表示名は bot 名、指定すればその名前 (subscribe.display_name に載る)。
+    #[test]
+    fn display_name_defaults_to_bot_name() {
+        let args = |v: &[&str]| v.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let cfg = parse_args(&args(&[
+            "--server", "wss://h", "--bot", "random", "--room", "r",
+        ]))
+        .unwrap()
+        .unwrap();
+        assert_eq!(cfg.name, "random");
+        let cfg = parse_args(&args(&[
+            "--server", "wss://h", "--name", "my-bot", "--room", "r",
+        ]))
+        .unwrap()
+        .unwrap();
+        assert_eq!(cfg.name, "my-bot");
+    }
+
+    /// invalid_deck の deck_errors は 1 件 1 行で読める形になる。ほかのエラーは対象外。
+    #[test]
+    fn deck_errors_are_rendered_one_per_line() {
+        let err = ErrorMsg {
+            code: ErrorCode::InvalidDeck,
+            message: "deck rejected".to_string(),
+            related_request_id: None,
+            fatal: true,
+            deck_errors: Some(vec![
+                DeckErrorDto::WrongSize {
+                    actual: 59,
+                    expected: 60,
+                },
+                DeckErrorDto::DuplicateExceeded {
+                    slug: "ultra-ball".to_string(),
+                    count: 5,
+                    name: "ハイパーボール".to_string(),
+                    slugs: vec!["ultra-ball".to_string()],
+                },
+            ]),
+        };
+        assert_eq!(
+            format_deck_errors(&err).unwrap(),
+            vec![
+                "deck has 59 cards (must be 60)".to_string(),
+                "too many copies of ハイパーボール: 5 (ultra-ball)".to_string(),
+            ]
+        );
+        let other = ErrorMsg {
+            code: ErrorCode::IllegalAction,
+            deck_errors: None,
+            ..err
+        };
+        assert!(format_deck_errors(&other).is_none());
     }
 
     #[test]
