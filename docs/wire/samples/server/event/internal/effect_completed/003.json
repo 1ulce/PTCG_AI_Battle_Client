@@ -1,0 +1,11 @@
+{
+  "type": "event",
+  "seq": 50,
+  "actor": "system",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "internal",
+  "data": {
+    "name": "effect_completed"
+  }
+}

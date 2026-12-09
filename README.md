@@ -323,6 +323,9 @@ implementation). You can implement a bot in another language just by reading it.
 primary source for the type definitions is [`src/wire/`](src/wire/), and compatibility
 is pinned by `tests/wire_contract.rs`.
 
+For machines: **[`docs/wire/`](docs/wire/)** has the JSON Schema of every message (generated from the server code) and
+**real samples of every message kind** the server sends (prompts, events, errors, …), checked by `tests/wire_samples.rs`.
+
 The essentials:
 
 - Connect via **WebSocket** to `wss://HOST/ai-battle/v1/connect` (TLS) or `ws://HOST:PORT`. One frame = one JSON object.

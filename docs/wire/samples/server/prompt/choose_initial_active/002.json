@@ -1,0 +1,110 @@
+{
+  "type": "prompt",
+  "request_id": "p-0004",
+  "parent_request_id": "r-0000",
+  "resent": false,
+  "kind": "choose_initial_active",
+  "eligible": [
+    82,
+    64,
+    73
+  ],
+  "min": 1,
+  "max": 1,
+  "state": {
+    "turn": 0,
+    "phase": "turn_start",
+    "active_player": "opp",
+    "me": {
+      "bench": [],
+      "hand": [
+        {
+          "entity_id": 70,
+          "card": "dragapult-ex"
+        },
+        {
+          "entity_id": 82,
+          "card": "budew"
+        },
+        {
+          "entity_id": 71,
+          "card": "dragapult-ex"
+        },
+        {
+          "entity_id": 85,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 64,
+          "card": "dreepy"
+        },
+        {
+          "entity_id": 92,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 73,
+          "card": "duskull"
+        }
+      ],
+      "deck_size": 53,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    },
+    "opp": {
+      "active": {
+        "entity_id": 1,
+        "card": "dreepy",
+        "stage": "basic",
+        "evolution_stack": [],
+        "hp_max": 70,
+        "damage": 0,
+        "energy_attached": [],
+        "status_conditions": [],
+        "abilities_used_this_turn": [],
+        "is_terastallized": false,
+        "turn_in_play": 0
+      },
+      "bench": [],
+      "hand": [
+        {
+          "entity_id": 10
+        },
+        {
+          "entity_id": 11
+        },
+        {
+          "entity_id": 16
+        },
+        {
+          "entity_id": 23
+        },
+        {
+          "entity_id": 26
+        },
+        {
+          "entity_id": 50
+        }
+      ],
+      "deck_size": 53,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 1,
+      "had_ko_last_turn": false
+    }
+  },
+  "clock": {
+    "my_remaining_ms": 9223372036854775807,
+    "opp_remaining_ms": 9223372036854775807,
+    "running_for": "me",
+    "my_deadline_unix_ms": 1800000060000
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "type": "prompt",
+  "request_id": "p-0002",
+  "parent_request_id": "r-0000",
+  "resent": false,
+  "kind": "choose_initial_active",
+  "eligible": [
+    63
+  ],
+  "min": 1,
+  "max": 1,
+  "state": {
+    "turn": 0,
+    "phase": "turn_start",
+    "active_player": "me",
+    "me": {
+      "bench": [],
+      "hand": [
+        {
+          "entity_id": 111,
+          "card": "boss-s-orders"
+        },
+        {
+          "entity_id": 90,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 104,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 91,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 76,
+          "card": "dusknoir"
+        },
+        {
+          "entity_id": 63,
+          "card": "dreepy"
+        },
+        {
+          "entity_id": 66,
+          "card": "drakloak"
+        }
+      ],
+      "deck_size": 53,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 1,
+      "had_ko_last_turn": false
+    },
+    "opp": {
+      "bench": [],
+      "hand": [
+        {
+          "entity_id": 17
+        },
+        {
+          "entity_id": 18
+        },
+        {
+          "entity_id": 11
+        },
+        {
+          "entity_id": 3
+        },
+        {
+          "entity_id": 2
+        },
+        {
+          "entity_id": 24
+        },
+        {
+          "entity_id": 1
+        }
+      ],
+      "deck_size": 53,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    }
+  },
+  "clock": {
+    "my_remaining_ms": 9223372036854775807,
+    "opp_remaining_ms": 9223372036854775807,
+    "running_for": "me",
+    "my_deadline_unix_ms": 1800000060000
+  }
+}

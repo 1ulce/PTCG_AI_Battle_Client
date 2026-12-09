@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "request_id": "r-0028",
+  "action": {
+    "id": "retreat",
+    "to_bench_index": 0
+  }
+}

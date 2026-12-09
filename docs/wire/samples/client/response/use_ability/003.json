@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "request_id": "r-0089",
+  "action": {
+    "id": "use_ability",
+    "entity_id": 6,
+    "ability_index": 0
+  }
+}

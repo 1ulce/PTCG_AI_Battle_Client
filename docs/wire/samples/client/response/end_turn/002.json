@@ -1,0 +1,7 @@
+{
+  "type": "response",
+  "request_id": "r-0020",
+  "action": {
+    "id": "end_turn"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 63,
+  "actor": "system",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "apply_status",
+  "data": {
+    "entity": 67,
+    "status": "asleep"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 22,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "place_bench",
+  "data": {
+    "player": "p2",
+    "entity": 82,
+    "index": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "subscribe",
+  "match_id": "",
+  "session_token": "",
+  "from_seq": 0,
+  "participant_id": "",
+  "auth_token": "",
+  "bucket": "",
+  "room": "sample-room",
+  "vs_bot": "",
+  "decklist": {
+    "name": "sample-unknown-card",
+    "cards": [
+      {
+        "slug": "no-such-card",
+        "count": 4
+      },
+      {
+        "slug": "psychic-energy",
+        "count": 56
+      }
+    ]
+  },
+  "display_name": "sample-bot"
+}

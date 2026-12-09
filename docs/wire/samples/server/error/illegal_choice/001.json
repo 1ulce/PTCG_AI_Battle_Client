@@ -1,0 +1,7 @@
+{
+  "type": "error",
+  "code": "illegal_choice",
+  "message": "EntityNotInOptions { entity: EntityId(4294967295) }",
+  "related_request_id": "p-0002",
+  "fatal": false
+}

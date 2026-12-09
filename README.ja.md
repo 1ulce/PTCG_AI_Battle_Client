@@ -305,6 +305,9 @@ impl BotPolicy for MyBot {
 他言語で bot を書くときもここを見れば実装できます。型定義の一次ソースは [`src/wire/`](src/wire/)、
 互換性は `tests/wire_contract.rs` で固定しています。
 
+機械向けには **[`docs/wire/`](docs/wire/)** に、全メッセージの JSON Schema (サーバのコードから自動で作ったもの) と、
+サーバが送る**全種類のメッセージの実物の見本** (prompt・event・エラー等) があります。`tests/wire_samples.rs` で確かめています。
+
 要点だけ:
 
 - **WebSocket** で `wss://HOST/ai-battle/v1/connect` (TLS) または `ws://HOST:PORT` に接続。1 フレーム = 1 JSON。

@@ -1,0 +1,19 @@
+{
+  "type": "event",
+  "seq": 23,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "place_prizes",
+  "data": {
+    "player": "p1",
+    "entities": [
+      53,
+      12,
+      46,
+      20,
+      3,
+      30
+    ]
+  }
+}

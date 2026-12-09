@@ -1,0 +1,109 @@
+{
+  "type": "subscribe",
+  "match_id": "",
+  "session_token": "",
+  "from_seq": 0,
+  "participant_id": "",
+  "auth_token": "",
+  "bucket": "",
+  "room": "",
+  "vs_bot": "dragapult-yopifutto",
+  "decklist": {
+    "name": "Dragapult ex",
+    "cards": [
+      {
+        "slug": "dreepy",
+        "count": 4
+      },
+      {
+        "slug": "drakloak",
+        "count": 4
+      },
+      {
+        "slug": "dragapult-ex",
+        "count": 3
+      },
+      {
+        "slug": "duskull",
+        "count": 2
+      },
+      {
+        "slug": "dusclops",
+        "count": 2
+      },
+      {
+        "slug": "dusknoir",
+        "count": 2
+      },
+      {
+        "slug": "meowth-ex",
+        "count": 2
+      },
+      {
+        "slug": "fezandipiti-ex",
+        "count": 1
+      },
+      {
+        "slug": "budew",
+        "count": 2
+      },
+      {
+        "slug": "ultra-ball",
+        "count": 4
+      },
+      {
+        "slug": "rare-candy",
+        "count": 3
+      },
+      {
+        "slug": "buddy-buddy-poffin",
+        "count": 4
+      },
+      {
+        "slug": "lillie-s-determination",
+        "count": 4
+      },
+      {
+        "slug": "crispin",
+        "count": 2
+      },
+      {
+        "slug": "jamming-tower",
+        "count": 1
+      },
+      {
+        "slug": "unfair-stamp",
+        "count": 1
+      },
+      {
+        "slug": "night-stretcher",
+        "count": 2
+      },
+      {
+        "slug": "poke-pad",
+        "count": 4
+      },
+      {
+        "slug": "special-red-card",
+        "count": 1
+      },
+      {
+        "slug": "team-rocket-s-watchtower",
+        "count": 1
+      },
+      {
+        "slug": "boss-s-orders",
+        "count": 3
+      },
+      {
+        "slug": "fire-energy",
+        "count": 4
+      },
+      {
+        "slug": "psychic-energy",
+        "count": 4
+      }
+    ]
+  },
+  "display_name": "sample-bot"
+}

@@ -1,0 +1,33 @@
+{
+  "type": "subscribe",
+  "match_id": "",
+  "session_token": "",
+  "from_seq": 0,
+  "participant_id": "",
+  "auth_token": "",
+  "bucket": "",
+  "room": "sample-room",
+  "vs_bot": "",
+  "decklist": {
+    "name": "sample-illegal-deck",
+    "cards": [
+      {
+        "slug": "ultra-ball",
+        "count": 5
+      },
+      {
+        "slug": "master-ball",
+        "count": 1
+      },
+      {
+        "slug": "prime-catcher",
+        "count": 1
+      },
+      {
+        "slug": "psychic-energy",
+        "count": 10
+      }
+    ]
+  },
+  "display_name": "sample-bot"
+}

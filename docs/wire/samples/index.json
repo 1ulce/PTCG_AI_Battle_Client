@@ -1,0 +1,2386 @@
+[
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/assign_energy_to_targets/001.json",
+    "game": 1,
+    "game_turn": 7,
+    "scenario": "bench-trim",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/meta/basic-box.yaml",
+    "file": "client/choice/assign_energy_to_targets/002.json",
+    "game": 0,
+    "game_turn": 17,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/mega-excadrill.yaml",
+    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "file": "client/choice/assign_energy_to_targets/003.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "meta",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_first_or_second/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_first_or_second/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_first_or_second/003.json",
+    "game": 1,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_from_zone/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_from_zone/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_from_zone/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_initial_active/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_initial_active/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_initial_active/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_initial_active/invalid-001.json",
+    "game": 0,
+    "game_turn": 0,
+    "note": "わざと候補に無い entity を返した choice (サーバは illegal_choice を返し、同じ prompt を resent: true で送り直す)",
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/mega-excadrill.yaml",
+    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "file": "client/choice/choose_one_branch/001.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_opponent_attack/001.json",
+    "game": 3,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_opponent_attack/002.json",
+    "game": 4,
+    "game_turn": 49,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_opponent_attack/003.json",
+    "game": 9,
+    "game_turn": 58,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/choose_prize/001.json",
+    "game": 0,
+    "game_turn": 52,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/choose_prize/002.json",
+    "game": 0,
+    "game_turn": 58,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/choose_prize/003.json",
+    "game": 0,
+    "game_turn": 86,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_status_to_remove/001.json",
+    "game": 40,
+    "game_turn": 34,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_status_to_remove/002.json",
+    "game": 40,
+    "game_turn": 62,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/choose_status_to_remove/003.json",
+    "game": 82,
+    "game_turn": 41,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_target_pokemon/001.json",
+    "game": 0,
+    "game_turn": 20,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_target_pokemon/002.json",
+    "game": 0,
+    "game_turn": 22,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_target_pokemon/003.json",
+    "game": 0,
+    "game_turn": 25,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_yes_no/001.json",
+    "game": 0,
+    "game_turn": 34,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_yes_no/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/choose_yes_no/003.json",
+    "game": 0,
+    "game_turn": 12,
+    "scenario": "bench-trim",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/distribute_damage/001.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/distribute_damage/002.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/distribute_damage/003.json",
+    "game": 0,
+    "game_turn": 15,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/peek_and_reorder/001.json",
+    "game": 4,
+    "game_turn": 55,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/peek_and_reorder/002.json",
+    "game": 4,
+    "game_turn": 57,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/peek_and_reorder/003.json",
+    "game": 4,
+    "game_turn": 59,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/pick_amount_from_each/001.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/pick_amount_from_each/002.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/pick_amount_from_each/003.json",
+    "game": 0,
+    "game_turn": 16,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/slowking.yaml",
+    "deck_p2": "decks/meta/slowking.yaml",
+    "file": "client/choice/pick_attack_to_copy/001.json",
+    "game": 0,
+    "game_turn": 12,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/place_initial_bench/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/place_initial_bench/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/place_initial_bench/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/prize_hand_swap_choice/001.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/prize_hand_swap_choice/002.json",
+    "game": 0,
+    "game_turn": 24,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "client/choice/prize_hand_swap_choice/003.json",
+    "game": 0,
+    "game_turn": 25,
+    "scenario": "wire-scenario",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/replace_active_after_ko/001.json",
+    "game": 0,
+    "game_turn": 30,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/replace_active_after_ko/002.json",
+    "game": 0,
+    "game_turn": 48,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/choice/replace_active_after_ko/003.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/select_ability_order/001.json",
+    "game": 2,
+    "game_turn": 3,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/select_ability_order/002.json",
+    "game": 2,
+    "game_turn": 10,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "client/choice/select_ability_order/003.json",
+    "game": 2,
+    "game_turn": 42,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/concede/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "note": "concede は legal_actions に入らないので、サーバは illegal_action を返し end_turn を選んだものとして進む",
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/discard_fossil/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/discard_fossil/002.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/discard_fossil/003.json",
+    "game": 0,
+    "game_turn": 10,
+    "scenario": "wire-actions",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/end_turn/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/end_turn/002.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/end_turn/003.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/play_card/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/play_card/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/play_card/003.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/retreat/001.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/retreat/002.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/retreat/003.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_ability/001.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_ability/002.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_ability/003.json",
+    "game": 0,
+    "game_turn": 23,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_attack/001.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_attack/002.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/use_attack/003.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_in_hand_ability/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_in_hand_ability/002.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_in_hand_ability/003.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "wire-actions",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_stadium_effect/001.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_stadium_effect/002.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "client/response/use_stadium_effect/003.json",
+    "game": 0,
+    "game_turn": 19,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "file": "client/subscribe/ladder/001.json",
+    "note": "ladder intent。participant_id / auth_token は見本用のダミー値",
+    "scenario": "subscribe-intents"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/subscribe/reconnect/001.json",
+    "game": 0,
+    "game_turn": 3,
+    "note": "切断して繋ぎ直した体で、応答待ちの request に答える前に送った subscribe (session_token + from_seq)",
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "file": "client/subscribe/room/001.json",
+    "note": "room intent (同じ room の 2 接続をペアにする)。持参デッキつき",
+    "scenario": "subscribe-intents"
+  },
+  {
+    "file": "client/subscribe/room/002.json",
+    "note": "持参デッキに存在しない slug がある (invalid_deck / unknown_card)",
+    "scenario": "subscribe-rejected",
+    "seat": "p1"
+  },
+  {
+    "file": "client/subscribe/room/003.json",
+    "note": "持参デッキが規定違反 (invalid_deck / wrong_size + duplicate_exceeded + ace_spec_conflict)",
+    "scenario": "subscribe-rejected",
+    "seat": "p1"
+  },
+  {
+    "file": "client/subscribe/vs_bot/001.json",
+    "note": "vs-bot intent (サーバ内蔵の bot と対戦)",
+    "scenario": "subscribe-intents"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/error/illegal_action/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/error/illegal_choice/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "file": "server/error/invalid_deck/001.json",
+    "note": "持参デッキに存在しない slug がある (invalid_deck / unknown_card)",
+    "scenario": "subscribe-rejected",
+    "seat": "p1"
+  },
+  {
+    "file": "server/error/invalid_deck/002.json",
+    "note": "持参デッキが規定違反 (invalid_deck / wrong_size + duplicate_exceeded + ace_spec_conflict)",
+    "scenario": "subscribe-rejected",
+    "seat": "p1"
+  },
+  {
+    "file": "server/error/protocol_violation/001.json",
+    "note": "intent の無い subscribe (protocol_violation)",
+    "scenario": "subscribe-rejected",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/apply_damage/001.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/apply_damage/002.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/apply_damage/003.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/apply_status/001.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/apply_status/002.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/apply_status/003.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/attach_energy/001.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/attach_energy/002.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/attach_energy/003.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/attach_tool/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/attach_tool/002.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/attach_tool/003.json",
+    "game": 0,
+    "game_turn": 18,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/coin_flip/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/coin_flip/002.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/coin_flip/003.json",
+    "game": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/damage_counter_moved/001.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/damage_counter_moved/002.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/damage_counter_moved/003.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/deal_initial_hand/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/deal_initial_hand/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/deal_initial_hand/003.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/decide_first_player/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/decide_first_player/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/decide_first_player/003.json",
+    "game": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/declare_attack/001.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/declare_attack/002.json",
+    "game": 0,
+    "game_turn": 4,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/declare_attack/003.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/draw_card/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/draw_card/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/draw_card/003.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/evolve/001.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/evolve/002.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/evolve/003.json",
+    "game": 0,
+    "game_turn": 17,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_end/001.json",
+    "game": 0,
+    "game_turn": 59,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_end/002.json",
+    "game": 0,
+    "game_turn": 59,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_end/003.json",
+    "game": 0,
+    "game_turn": 15,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_start/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_start/002.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/game_start/003.json",
+    "game": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/event/healed/001.json",
+    "game": 0,
+    "game_turn": 82,
+    "scenario": "wire-scenario",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/event/healed/002.json",
+    "game": 0,
+    "game_turn": 82,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/event/healed/003.json",
+    "game": 0,
+    "game_turn": 82,
+    "scenario": "wire-scenario",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/card_revealed/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/card_revealed/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/card_revealed/003.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/choice_received/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/choice_received/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/choice_received/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/choice_received/replayed-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/deck_shuffled/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/deck_shuffled/002.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/deck_shuffled/003.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/deck_shuffled/replayed-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/internal/deck_top_peeked_and_reordered/001.json",
+    "game": 4,
+    "game_turn": 55,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/internal/deck_top_peeked_and_reordered/002.json",
+    "game": 4,
+    "game_turn": 55,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/internal/deck_top_peeked_and_reordered/003.json",
+    "game": 4,
+    "game_turn": 57,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/discarded_from_hand/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/discarded_from_hand/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/discarded_from_hand/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/drew/001.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/drew/002.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/drew/003.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_completed/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_completed/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_completed/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_completed/replayed-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_started/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_started/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/effect_started/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/slowking.yaml",
+    "deck_p2": "decks/meta/slowking.yaml",
+    "file": "server/event/internal/hand_concealed/001.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/slowking.yaml",
+    "deck_p2": "decks/meta/slowking.yaml",
+    "file": "server/event/internal/hand_concealed/002.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "meta",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/meta/slowking.yaml",
+    "deck_p2": "decks/meta/slowking.yaml",
+    "file": "server/event/internal/hand_concealed/003.json",
+    "game": 0,
+    "game_turn": 20,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/moved/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/moved/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/moved/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/prompt_issued/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/prompt_issued/002.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/prompt_issued/003.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/internal/prompt_issued/replayed-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "server/event/internal/use_stadium_effect/001.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "server/event/internal/use_stadium_effect/002.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "wire-actions",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/actions.yaml",
+    "deck_p2": "decks/wire/actions.yaml",
+    "file": "server/event/internal/use_stadium_effect/003.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/knock_out/001.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/knock_out/002.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/knock_out/003.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/live_caught_up/replayed-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/mulligan/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/mulligan/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/mulligan/003.json",
+    "game": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_active/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_active/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_active/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_bench/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_bench/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_bench/003.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_prizes/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_prizes/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/place_prizes/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_item/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_item/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_item/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_stadium/001.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_stadium/002.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_stadium/003.json",
+    "game": 0,
+    "game_turn": 30,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_supporter/001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_supporter/002.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/play_supporter/003.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/remove_status/001.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/remove_status/002.json",
+    "game": 0,
+    "game_turn": 8,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/event/remove_status/003.json",
+    "game": 0,
+    "game_turn": 12,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/retreat_pokemon/001.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/retreat_pokemon/002.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/retreat_pokemon/003.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/setup_complete/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/setup_complete/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/setup_complete/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/take_prize/001.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/take_prize/002.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/take_prize/003.json",
+    "game": 0,
+    "game_turn": 29,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_start/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_start/002.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_start/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/use_ability/001.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/use_ability/002.json",
+    "game": 0,
+    "game_turn": 7,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/use_ability/003.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/assign_energy_to_targets/001.json",
+    "game": 1,
+    "game_turn": 7,
+    "scenario": "bench-trim",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/meta/basic-box.yaml",
+    "file": "server/prompt/assign_energy_to_targets/002.json",
+    "game": 0,
+    "game_turn": 17,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/mega-excadrill.yaml",
+    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "file": "server/prompt/assign_energy_to_targets/003.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "meta",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_first_or_second/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_first_or_second/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_first_or_second/003.json",
+    "game": 1,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_from_zone/001.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_from_zone/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_from_zone/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_initial_active/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_initial_active/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_initial_active/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_initial_active/resent-001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/mega-excadrill.yaml",
+    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "file": "server/prompt/choose_one_branch/001.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_opponent_attack/001.json",
+    "game": 3,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_opponent_attack/002.json",
+    "game": 4,
+    "game_turn": 49,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_opponent_attack/003.json",
+    "game": 9,
+    "game_turn": 58,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/choose_prize/001.json",
+    "game": 0,
+    "game_turn": 52,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/choose_prize/002.json",
+    "game": 0,
+    "game_turn": 58,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/choose_prize/003.json",
+    "game": 0,
+    "game_turn": 86,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_status_to_remove/001.json",
+    "game": 40,
+    "game_turn": 34,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_status_to_remove/002.json",
+    "game": 40,
+    "game_turn": 62,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/choose_status_to_remove/003.json",
+    "game": 82,
+    "game_turn": 41,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_target_pokemon/001.json",
+    "game": 0,
+    "game_turn": 20,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_target_pokemon/002.json",
+    "game": 0,
+    "game_turn": 22,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_target_pokemon/003.json",
+    "game": 0,
+    "game_turn": 25,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_yes_no/001.json",
+    "game": 0,
+    "game_turn": 34,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_yes_no/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/basic-box.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/choose_yes_no/003.json",
+    "game": 0,
+    "game_turn": 12,
+    "scenario": "bench-trim",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/distribute_damage/001.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/distribute_damage/002.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/distribute_damage/003.json",
+    "game": 0,
+    "game_turn": 15,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/peek_and_reorder/001.json",
+    "game": 4,
+    "game_turn": 55,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/peek_and_reorder/002.json",
+    "game": 4,
+    "game_turn": 57,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/peek_and_reorder/003.json",
+    "game": 4,
+    "game_turn": 59,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/pick_amount_from_each/001.json",
+    "game": 0,
+    "game_turn": 9,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/pick_amount_from_each/002.json",
+    "game": 0,
+    "game_turn": 13,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/pick_amount_from_each/003.json",
+    "game": 0,
+    "game_turn": 16,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/meta/slowking.yaml",
+    "deck_p2": "decks/meta/slowking.yaml",
+    "file": "server/prompt/pick_attack_to_copy/001.json",
+    "game": 0,
+    "game_turn": 12,
+    "scenario": "meta",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/place_initial_bench/001.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/place_initial_bench/002.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/place_initial_bench/003.json",
+    "game": 0,
+    "game_turn": 0,
+    "scenario": "persona",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/prize_hand_swap_choice/001.json",
+    "game": 0,
+    "game_turn": 6,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/prize_hand_swap_choice/002.json",
+    "game": 0,
+    "game_turn": 24,
+    "scenario": "wire-scenario",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/scenario.yaml",
+    "deck_p2": "decks/wire/scenario.yaml",
+    "file": "server/prompt/prize_hand_swap_choice/003.json",
+    "game": 0,
+    "game_turn": 25,
+    "scenario": "wire-scenario",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/replace_active_after_ko/001.json",
+    "game": 0,
+    "game_turn": 30,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/replace_active_after_ko/002.json",
+    "game": 0,
+    "game_turn": 48,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/prompt/replace_active_after_ko/003.json",
+    "game": 0,
+    "game_turn": 11,
+    "scenario": "persona",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/select_ability_order/001.json",
+    "game": 2,
+    "game_turn": 3,
+    "scenario": "wire-prompts",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/select_ability_order/002.json",
+    "game": 2,
+    "game_turn": 10,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/wire/prompts.yaml",
+    "deck_p2": "decks/wire/prompts.yaml",
+    "file": "server/prompt/select_ability_order/003.json",
+    "game": 2,
+    "game_turn": 42,
+    "scenario": "wire-prompts",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/request/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/request/002.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/request/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/request/resent-001.json",
+    "game": 0,
+    "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/subscribed/001.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/subscribed/002.json",
+    "game": 0,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/subscribed/003.json",
+    "game": 0,
+    "scenario": "persona",
+    "seat": "p1"
+  }
+]

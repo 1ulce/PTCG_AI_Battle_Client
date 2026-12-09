@@ -1,0 +1,19 @@
+{
+  "type": "subscribed",
+  "protocol_version": "1.0.0",
+  "match_id": "sample-quirks-0",
+  "your_player": "p1",
+  "server_current_seq": 0,
+  "opponent": {
+    "ai_id": "ai-2",
+    "display_name": "Bot 2"
+  },
+  "time_control": {
+    "kind": "correspondence",
+    "main_ms": 0,
+    "increment_ms": 0,
+    "byoyomi_ms": 0,
+    "hard_per_response_ms": 60000
+  },
+  "session_token": "sample-session-token-p1"
+}

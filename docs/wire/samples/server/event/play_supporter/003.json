@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 89,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "play_supporter",
+  "data": {
+    "player": "p1",
+    "entity": 37,
+    "card": 1017
+  }
+}

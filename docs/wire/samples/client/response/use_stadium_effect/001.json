@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "request_id": "r-0050",
+  "action": {
+    "id": "use_stadium_effect",
+    "stadium_entity_id": 77
+  }
+}

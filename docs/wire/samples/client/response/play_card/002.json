@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "request_id": "r-0010",
+  "action": {
+    "id": "play_card",
+    "entity_id": 90
+  }
+}

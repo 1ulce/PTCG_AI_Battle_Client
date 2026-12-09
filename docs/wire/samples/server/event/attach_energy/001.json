@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 104,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "attach_energy",
+  "data": {
+    "player": "p1",
+    "energy": 54,
+    "to": 1
+  }
+}

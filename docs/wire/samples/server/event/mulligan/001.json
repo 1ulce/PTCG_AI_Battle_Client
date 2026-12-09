@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 9,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "mulligan",
+  "data": {
+    "player": "p1",
+    "count": 1
+  }
+}

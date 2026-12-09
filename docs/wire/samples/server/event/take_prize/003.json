@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 424,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "take_prize",
+  "data": {
+    "player": "p2",
+    "entity": 80
+  }
+}

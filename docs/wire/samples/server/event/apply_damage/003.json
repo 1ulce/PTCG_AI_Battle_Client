@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 142,
+  "actor": "system",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "apply_damage",
+  "data": {
+    "target": 4,
+    "amount": 10
+  }
+}

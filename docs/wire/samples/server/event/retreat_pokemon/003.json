@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 132,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "retreat_pokemon",
+  "data": {
+    "player": "p1",
+    "from": 5,
+    "to_bench_index": 0
+  }
+}

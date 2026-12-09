@@ -1,0 +1,26 @@
+{
+  "type": "error",
+  "code": "invalid_deck",
+  "message": "invalid decklist: illegal deck: [WrongSize { actual: 17, expected: 60 }, DuplicateExceeded { name: \"ハイパーボール\", cards: [CardId(2014)], count: 5 }, AceSpecConflict { count: 2 }]",
+  "fatal": true,
+  "deck_errors": [
+    {
+      "kind": "wrong_size",
+      "actual": 17,
+      "expected": 60
+    },
+    {
+      "kind": "duplicate_exceeded",
+      "slug": "ultra-ball",
+      "count": 5,
+      "name": "ハイパーボール",
+      "slugs": [
+        "ultra-ball"
+      ]
+    },
+    {
+      "kind": "ace_spec_conflict",
+      "count": 2
+    }
+  ]
+}

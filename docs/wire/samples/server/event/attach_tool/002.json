@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 28,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "attach_tool",
+  "data": {
+    "player": "p2",
+    "tool": 92,
+    "to": 67
+  }
+}

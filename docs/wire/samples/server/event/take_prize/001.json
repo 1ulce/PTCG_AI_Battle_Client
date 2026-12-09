@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 419,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "take_prize",
+  "data": {
+    "player": "p1",
+    "entity": 53
+  }
+}

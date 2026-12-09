@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 31,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "play_item",
+  "data": {
+    "player": "p2",
+    "entity": 85,
+    "card": 2014
+  }
+}

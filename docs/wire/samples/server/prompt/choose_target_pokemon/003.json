@@ -1,0 +1,411 @@
+{
+  "type": "prompt",
+  "request_id": "p-0101",
+  "parent_request_id": "r-0100",
+  "resent": false,
+  "kind": "choose_target_pokemon",
+  "targets": [
+    13
+  ],
+  "min": 1,
+  "max": 1,
+  "state": {
+    "turn": 25,
+    "phase": "main",
+    "active_player": "me",
+    "stadium": {
+      "entity_id": 49,
+      "card": "team-rocket-s-watchtower"
+    },
+    "me": {
+      "active": {
+        "entity_id": 5,
+        "card": "drakloak",
+        "stage": "stage_1",
+        "evolution_stack": [
+          1
+        ],
+        "hp_max": 90,
+        "damage": 20,
+        "energy_attached": [],
+        "status_conditions": [],
+        "abilities_used_this_turn": [],
+        "is_terastallized": false,
+        "turn_in_play": 13
+      },
+      "bench": [
+        {
+          "entity_id": 13,
+          "card": "duskull",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 0,
+          "energy_attached": [],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 7
+        },
+        {
+          "entity_id": 19,
+          "card": "meowth-ex",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 170,
+          "damage": 0,
+          "energy_attached": [],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 7
+        },
+        {
+          "entity_id": 6,
+          "card": "drakloak",
+          "stage": "stage_1",
+          "evolution_stack": [
+            4
+          ],
+          "hp_max": 90,
+          "damage": 30,
+          "energy_attached": [],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 10
+        }
+      ],
+      "hand": [
+        {
+          "entity_id": 27,
+          "card": "rare-candy"
+        },
+        {
+          "entity_id": 41,
+          "card": "unfair-stamp"
+        },
+        {
+          "entity_id": 7,
+          "card": "drakloak"
+        },
+        {
+          "entity_id": 32,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 15,
+          "card": "dusclops"
+        },
+        {
+          "entity_id": 48,
+          "card": "special-red-card"
+        },
+        {
+          "entity_id": 22,
+          "card": "budew"
+        },
+        {
+          "entity_id": 56,
+          "card": "fire-energy"
+        },
+        {
+          "entity_id": 18,
+          "card": "meowth-ex"
+        },
+        {
+          "entity_id": 16,
+          "card": "dusknoir"
+        }
+      ],
+      "deck_size": 20,
+      "discard": [
+        {
+          "entity_id": 50,
+          "card": "boss-s-orders"
+        },
+        {
+          "entity_id": 23,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 10,
+          "card": "dragapult-ex"
+        },
+        {
+          "entity_id": 11,
+          "card": "dragapult-ex"
+        },
+        {
+          "entity_id": 26,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 24,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 34,
+          "card": "lillie-s-determination"
+        },
+        {
+          "entity_id": 37,
+          "card": "lillie-s-determination"
+        },
+        {
+          "entity_id": 51,
+          "card": "boss-s-orders"
+        },
+        {
+          "entity_id": 54,
+          "card": "fire-energy"
+        },
+        {
+          "entity_id": 38,
+          "card": "crispin"
+        },
+        {
+          "entity_id": 59,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 55,
+          "card": "fire-energy"
+        },
+        {
+          "entity_id": 47,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 45,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 44,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 29,
+          "card": "rare-candy"
+        }
+      ],
+      "lost_zone": [],
+      "prizes": [
+        {
+          "entity_id": 53
+        },
+        {
+          "entity_id": 12
+        },
+        {
+          "entity_id": 46
+        },
+        {
+          "entity_id": 20
+        },
+        {
+          "entity_id": 3
+        },
+        {
+          "entity_id": 30
+        }
+      ],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 1,
+      "had_ko_last_turn": false
+    },
+    "opp": {
+      "active": {
+        "entity_id": 71,
+        "card": "dragapult-ex",
+        "stage": "stage_2",
+        "evolution_stack": [
+          63
+        ],
+        "hp_max": 320,
+        "damage": 0,
+        "energy_attached": [],
+        "status_conditions": [],
+        "abilities_used_this_turn": [],
+        "is_terastallized": false,
+        "turn_in_play": 3
+      },
+      "bench": [
+        {
+          "entity_id": 72,
+          "card": "duskull",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 115,
+              "card": "fire-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 4
+        },
+        {
+          "entity_id": 82,
+          "card": "budew",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 30,
+          "damage": 10,
+          "energy_attached": [
+            {
+              "entity_id": 119,
+              "card": "psychic-energy"
+            },
+            {
+              "entity_id": 120,
+              "card": "psychic-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 12
+        },
+        {
+          "entity_id": 73,
+          "card": "duskull",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 0,
+          "energy_attached": [],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 12
+        }
+      ],
+      "hand": [
+        {
+          "entity_id": 101
+        },
+        {
+          "entity_id": 68
+        },
+        {
+          "entity_id": 111
+        },
+        {
+          "entity_id": 88
+        },
+        {
+          "entity_id": 64,
+          "card": "dreepy"
+        }
+      ],
+      "deck_size": 24,
+      "discard": [
+        {
+          "entity_id": 85,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 92,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 90,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 99,
+          "card": "crispin"
+        },
+        {
+          "entity_id": 91,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 97,
+          "card": "lillie-s-determination"
+        },
+        {
+          "entity_id": 117,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 104,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 96,
+          "card": "lillie-s-determination"
+        },
+        {
+          "entity_id": 84,
+          "card": "ultra-ball"
+        },
+        {
+          "entity_id": 62,
+          "card": "dreepy"
+        },
+        {
+          "entity_id": 65,
+          "card": "drakloak"
+        },
+        {
+          "entity_id": 110,
+          "card": "boss-s-orders"
+        },
+        {
+          "entity_id": 106,
+          "card": "poke-pad"
+        },
+        {
+          "entity_id": 94,
+          "card": "lillie-s-determination"
+        },
+        {
+          "entity_id": 89,
+          "card": "rare-candy"
+        },
+        {
+          "entity_id": 102,
+          "card": "night-stretcher"
+        }
+      ],
+      "lost_zone": [],
+      "prizes": [
+        {
+          "entity_id": 80
+        },
+        {
+          "entity_id": 100
+        },
+        {
+          "entity_id": 107
+        },
+        {
+          "entity_id": 103
+        },
+        {
+          "entity_id": 118
+        },
+        {
+          "entity_id": 93
+        }
+      ],
+      "energy_attached_this_turn": true,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    }
+  },
+  "clock": {
+    "my_remaining_ms": 9223372036854775807,
+    "opp_remaining_ms": 9223372036854775807,
+    "running_for": "me",
+    "my_deadline_unix_ms": 1800000060000
+  }
+}

@@ -1,0 +1,2765 @@
+{
+  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.0.0). Do not edit by hand.",
+  "$defs": {
+    "Action": {
+      "description": "アクティブプレイヤーが Main で選ぶアクション。",
+      "oneOf": [
+        {
+          "description": "手札のカードを場/効果として使う",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "play_card",
+              "type": "string"
+            },
+            "target": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ActionTarget"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "場のポケモンの起動型特性を発動",
+          "properties": {
+            "ability_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "use_ability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id",
+            "ability_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Phase 17-zz: 手札のカードの起動型特性を発動 (`from_hand: true`)\n例: klinklang きんきゅうかいてん (手札から自身をベンチに出す)",
+          "properties": {
+            "ability_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "use_in_hand_ability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id",
+            "ability_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "場のスタジアムの起動型効果を発動",
+          "properties": {
+            "id": {
+              "const": "use_stadium_effect",
+              "type": "string"
+            },
+            "stadium_entity_id": {
+              "$ref": "#/$defs/EntityId"
+            }
+          },
+          "required": [
+            "id",
+            "stadium_entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "にげる (アクティブ → ベンチ、ベンチ → アクティブ)",
+          "properties": {
+            "energy_to_discard": {
+              "items": {
+                "$ref": "#/$defs/EntityId"
+              },
+              "type": "array"
+            },
+            "id": {
+              "const": "retreat",
+              "type": "string"
+            },
+            "to_bench_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "to_bench_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "アクティブポケモンのワザを使う (使うと番終了)。どのワザかは\n[`crate::attack_resolution::AttackRef`] と同じ組: `from_bench` が無ければバトルポケモンの\n`combined_attacks` (自分のカード → 進化前 → どうぐのワザ) の `attack_index` 番目、あれば\n「自分のベンチポケモンが持つワザを、すべて使える」(mew-ex きおくのらせん) で使う、その\nベンチポケモン (entity) のカードに書かれたワザの `attack_index` 番目。",
+          "properties": {
+            "attack_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "from_bench": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EntityId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "const": "use_attack",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "attack_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "明示的に番終了",
+          "properties": {
+            "id": {
+              "const": "end_turn",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Tier 1-L: 場の化石 (`GameState::is_in_play_fossil`) を自分の番中に任意トラッシュ。\n進化スタック / 付着エネ / どうぐも一緒に discard 行き。",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "discard_fossil",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "投了 (実装裁量、MAY)",
+          "properties": {
+            "id": {
+              "const": "concede",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ActionTarget": {
+      "description": "アクションが指す対象 (場のポケモン / スタジアム)。",
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "own_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "own_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "opp_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "opp_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "stadium",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ClockSnapshot": {
+      "description": "時計スナップショット (protocol.md §7.2 / 実形は protocol-wire.md §10)。",
+      "properties": {
+        "my_deadline_unix_ms": {
+          "description": "`running_for == Me` のときの**この応答の実効締切** (絶対 unix ms)。\n`now + min(総残り, 1手上限 hard_per_response)` を反映するので総残りより手前になりうる\n(例: 全体10分でも1手30秒上限なら `now + 30s`)。この時刻までに応答しないと時間切れ負け。\n無制限 (correspondence かつ hard=0) なら省略 (None)。実装は `MatchClock::snapshot`。",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "my_remaining_ms": {
+          "description": "自分の**総持ち時間の残り** (ms)。",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "opp_remaining_ms": {
+          "description": "相手の総持ち時間の残り (ms)。",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "running_for": {
+          "$ref": "#/$defs/WireClockOwner"
+        }
+      },
+      "required": [
+        "my_remaining_ms",
+        "opp_remaining_ms",
+        "running_for"
+      ],
+      "type": "object"
+    },
+    "DeckErrorDto": {
+      "description": "デッキ拒否理由のワイヤ表現 (engine-core の `DeckBuildError` を機械可読に投影)。\nカードは `CardId` でなく slug で表す (外部クライアントは CardId の意味を知らないため)。",
+      "oneOf": [
+        {
+          "description": "registry に存在しない slug。",
+          "properties": {
+            "kind": {
+              "const": "unknown_card",
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "slug"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "枚数 0 の行 (宣言ミス)。",
+          "properties": {
+            "kind": {
+              "const": "zero_count",
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "slug"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "総枚数が規定と一致しない。",
+          "properties": {
+            "actual": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "expected": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "wrong_size",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actual",
+            "expected"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "同じ名前のカードが合計で上限超過 (基本エネは例外)。名前で数えるので slug 違いの\n再録は合算される。`count` は合算枚数、`slug` はその名前に該当した最初の slug\n(後方互換の代表値)、`name` はカード名、`slugs` は該当した全 slug (デッキ内の初出順)。\n`name` / `slugs` は optional 追加 (旧サーバは送らない)。",
+          "properties": {
+            "count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "duplicate_exceeded",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            },
+            "slugs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "slug",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "ACE SPEC が複数枚。",
+          "properties": {
+            "count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "ace_spec_conflict",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "かがやくポケモンが合計 2 枚以上 (「デッキに1枚しか入れられない」)。kind 名と `distinct`\n(異なるかがやくカードの種類数) は後方互換で維持。`count` (合計枚数) は optional 追加\n(同じかがやく 2 枚だと `distinct: 1, count: 2`。旧サーバは送らない)。",
+          "properties": {
+            "count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "distinct": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "radiant_distinct_exceeded",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "distinct"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "許可されないレギュレーションマークのカード。",
+          "properties": {
+            "kind": {
+              "const": "unsupported_regulation",
+              "type": "string"
+            },
+            "mark": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "slug",
+            "mark"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EnergyUnitsDto": {
+      "description": "`choose_from_zone` の個数の制約 (「エネルギーを `required` 個選ぶ」)。\n\n1 枚のエネルギーは 1 個から `option_units[i]` 個までのどれとしても数えられるので、`selected` が\n合法なのは `選んだ枚数 ≤ required ≤ Σ option_units[選んだ候補]` のとき (このとき prompt の\n`min`/`max` は合法性の判定に使わない)。`min == max` には「その枚数ならどのカードを選んでも合法」な\n枚数が入るので、`units` を知らないクライアントが従来どおり `min..=max` 枚を選んでも合法になる。\n規則の実体は engine の [`engine_core::prompt::EnergyUnitSelection`]。",
+      "properties": {
+        "option_units": {
+          "description": "`options[i]` が何個ぶんとしてはたらくか (`options` と同じ長さ・同じ順序)。",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "required": {
+          "description": "ちょうど何個ぶんを選ぶか。",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "required",
+        "option_units"
+      ],
+      "type": "object"
+    },
+    "EntityDto": {
+      "properties": {
+        "card": {
+          "description": "公開済みなら slug、未公開なら `None`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity_id": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity_id"
+      ],
+      "type": "object"
+    },
+    "EntityId": {
+      "description": "マッチ内で一意なエンティティ ID。\n\n物理カード 1 枚 = 1 `entity_id`。マッチ開始時に確定し、終了まで同一カードを指す\n(スキル §8.3.2 / プロトコル §8.3.2 準拠)。",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ErrorCode": {
+      "oneOf": [
+        {
+          "enum": [
+            "illegal_action",
+            "illegal_choice",
+            "unknown_request_id",
+            "from_seq_too_large",
+            "invalid_session_token",
+            "protocol_violation",
+            "internal_error"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "invalid_deck",
+          "description": "持参デッキが検証で拒否された (詳細は [`ErrorMsg::deck_errors`])。",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorMsg": {
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "deck_errors": {
+          "description": "デッキ拒否 (`code == InvalidDeck`) 時の機械可読な理由リスト。人間向けの `message` と\n併存する。それ以外のエラーでは `None` (後方互換: `skip_serializing_if` で JSON に出ない)。",
+          "items": {
+            "$ref": "#/$defs/DeckErrorDto"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "fatal": {
+          "default": false,
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "related_request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "fatal"
+      ],
+      "type": "object"
+    },
+    "EventMsg": {
+      "description": "wire 上の event ペイロード。`EventMsg.event` に flatten される。",
+      "oneOf": [
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "p1_deck_size": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "p2_deck_size": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "p1_deck_size",
+                "p2_deck_size"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "game_start",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "result": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "decide_first_player",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "setup_complete",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "reason": {
+                  "type": "string"
+                },
+                "winner": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/WirePlayerId"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "reason"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "game_end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entities": {
+                  "items": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entities"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "deal_initial_hand",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "count": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "count"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "mulligan",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "place_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "index": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "index"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "place_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entities": {
+                  "items": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entities"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "place_prizes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "active_player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                },
+                "turn": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "turn",
+                "active_player"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "turn_start",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "deck_size_after": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "deck_size_after"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "draw_card",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "turn_end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "checkup",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "card": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "card"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "play_item",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "card": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "card"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "play_supporter",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "card": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "card"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "play_stadium",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "energy": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                },
+                "to": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "player",
+                "energy",
+                "to"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "attach_energy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                },
+                "to": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "tool": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "player",
+                "tool",
+                "to"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "attach_tool",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "from": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "origin": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/EvolveOrigin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "進化の出どころ (`\"hand_action\"` = 手札から出す通常の進化 / `\"hand_effect\"` = 効果で手札の\nカードをのせた進化 (ふしぎなアメ等) / `\"deck_effect\"` = 効果で山札のカードをのせた進化)。\n後方互換のため optional (旧サーバは送らない)。"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                },
+                "to": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "player",
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "evolve",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "from": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                },
+                "to_bench_index": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "player",
+                "from",
+                "to_bench_index"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "retreat_pokemon",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "ability_index": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "ability_index"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "use_ability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "attack_index": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "from_bench": {
+                  "description": "きおくのらせん (mew-ex) でベンチポケモンのワザを使ったとき、そのベンチポケモンの entity\n(`attack_index` はそのカードのワザの番号)。それ以外は無し (キーなし、後方互換)。",
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity",
+                "attack_index"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "declare_attack",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "amount": {
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "target": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "target",
+                "amount"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "apply_damage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "amount": {
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "entity",
+                "amount"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "healed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "count": {
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "source": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "target": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "source",
+                "target",
+                "count"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "damage_counter_moved",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "entity"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "knock_out",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "player": {
+                  "$ref": "#/$defs/WirePlayerId"
+                }
+              },
+              "required": [
+                "player",
+                "entity"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "take_prize",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity",
+                "status"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "apply_status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity",
+                "status"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "remove_status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "properties": {
+                "purpose": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "purpose",
+                "result"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "coin_flip",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "engine-core 内部 op の粗粒度通知 (デバッグ用)。Phase A では透過送出。",
+          "properties": {
+            "data": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "internal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "protocol §5.2.1: 再接続の再生フェーズ完了マーカー (meta event)。\ngame event ではなく transport レベルのメタ通知なので engine-core EventKind は持たない。",
+          "properties": {
+            "kind": {
+              "const": "live_caught_up",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/WireActor"
+        },
+        "clock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClockSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timestamp_unix_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "actor",
+        "timestamp_unix_ms",
+        "replayed"
+      ],
+      "type": "object"
+    },
+    "EvolveOrigin": {
+      "description": "進化の出どころ (`EventKind::Evolve::origin`)。",
+      "oneOf": [
+        {
+          "const": "hand_action",
+          "description": "自分の番にプレイヤーが手札から出して進化させた (能動アクション)。",
+          "type": "string"
+        },
+        {
+          "const": "hand_effect",
+          "description": "効果で手札のカードをのせて進化させた (ふしぎなアメ / phantump-2 うらみしんか)。\n上級ルールガイド E-05 FAQ により「手札から出して進化させた」に当たる。",
+          "type": "string"
+        },
+        {
+          "const": "deck_effect",
+          "description": "効果で山札のカードをのせて進化させた (C-12、ダブラン「さいぼうしんか」等)。",
+          "type": "string"
+        }
+      ]
+    },
+    "OpponentInfo": {
+      "description": "相手 AI の表示情報 (subscribed メッセージ用)。",
+      "properties": {
+        "ai_id": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ai_id",
+        "display_name"
+      ],
+      "type": "object"
+    },
+    "PingMsg": {
+      "properties": {
+        "server_current_seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "server_time_unix_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "server_current_seq",
+        "server_time_unix_ms"
+      ],
+      "type": "object"
+    },
+    "PlayerView": {
+      "properties": {
+        "active": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PokemonInPlayDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "バトル場のポケモン (居なければ `None`)"
+        },
+        "bench": {
+          "items": {
+            "$ref": "#/$defs/PokemonInPlayDto"
+          },
+          "type": "array"
+        },
+        "deck_size": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discard": {
+          "items": {
+            "$ref": "#/$defs/EntityDto"
+          },
+          "type": "array"
+        },
+        "energy_attached_this_turn": {
+          "type": "boolean"
+        },
+        "had_ko_last_turn": {
+          "default": false,
+          "description": "前の相手の番に、このプレイヤーのポケモンが 1 匹以上きぜつしたか\n(fezandipiti-ex「さかてにとる」の発動条件等の判断材料)。後方互換のため default false。",
+          "type": "boolean"
+        },
+        "hand": {
+          "items": {
+            "$ref": "#/$defs/EntityDto"
+          },
+          "type": "array"
+        },
+        "lost_zone": {
+          "items": {
+            "$ref": "#/$defs/EntityDto"
+          },
+          "type": "array"
+        },
+        "mulligan_count": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "prizes": {
+          "description": "自分の場合: entity_id 列 (`card` は null)。相手の場合: 同上だが entity_id も\nプロトコル上は `prize_count` だけで十分なため Vec の長さで判別する。",
+          "items": {
+            "$ref": "#/$defs/EntityDto"
+          },
+          "type": "array"
+        },
+        "supporter_played_this_turn": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bench",
+        "hand",
+        "deck_size",
+        "discard",
+        "lost_zone",
+        "prizes",
+        "energy_attached_this_turn",
+        "supporter_played_this_turn",
+        "mulligan_count",
+        "had_ko_last_turn"
+      ],
+      "type": "object"
+    },
+    "PokemonInPlayDto": {
+      "properties": {
+        "abilities_used_this_turn": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "card": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "damage": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "energy_attached": {
+          "items": {
+            "$ref": "#/$defs/EntityDto"
+          },
+          "type": "array"
+        },
+        "entity_id": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "evolution_stack": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "hp_max": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "is_terastallized": {
+          "type": "boolean"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "status_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tool_attached": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool_attached_extra": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "2 枚目のどうぐ (ロトムex マルチアダプタ等で「どうぐを2枚までつけられる」とき)。optional 追加\n(2 枚目が無ければキーを出さない。旧サーバは送らない)。"
+        },
+        "turn_in_play": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity_id",
+        "stage",
+        "evolution_stack",
+        "hp_max",
+        "damage",
+        "energy_attached",
+        "status_conditions",
+        "abilities_used_this_turn",
+        "is_terastallized",
+        "turn_in_play"
+      ],
+      "type": "object"
+    },
+    "PromptMsg": {
+      "oneOf": [
+        {
+          "description": "ゾーン (主に自分の山札) から候補を選ぶ。各候補は `EntityDto { entity_id, card }`。\n探索プレイヤー自身のゾーン (自分の山札等) の候補は `card` に slug が入る (PTCG: 自分の\n山札を見て選べる)。視点に非公開の候補は `card: None` (protocol §4.7)。\n\n`units` は「エネルギーを N 個トラッシュする / つけ替える」prompt で、候補に 2 個ぶん以上\nとしてはたらくエネルギー (イグニッション / ネオアッパー / ロケット団 / おいしげる下の基本草)\nがあるときだけ付く ([`EnergyUnitsDto`])。無いときはキー自体が出ない (従来の wire と同一)。\n\n`for_pokemon` は「この選択がどのポケモンのためか」(場のポケモンの entity_id)。対象のポケモンを\n1 匹ずつ順に選ばせる効果 (例: デルタギフト / あふれるねがい = 選んだカードをこのポケモンにつける)\nでだけ付く。無いときはキー自体が出ない (従来の wire と同一)。",
+          "properties": {
+            "for_pokemon": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "choose_from_zone",
+              "type": "string"
+            },
+            "options": {
+              "items": {
+                "$ref": "#/$defs/EntityDto"
+              },
+              "type": "array"
+            },
+            "units": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EnergyUnitsDto"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "zone": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "zone",
+            "options"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "choose_target_pokemon",
+              "type": "string"
+            },
+            "targets": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "targets"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "distribute_damage",
+              "type": "string"
+            },
+            "per_target_max": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "total": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "eligible",
+            "total"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "energy_options": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "attach_energy_to",
+              "type": "string"
+            },
+            "pokemon_eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "energy_options",
+            "pokemon_eligible"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "discard_from_attached",
+              "type": "string"
+            },
+            "kind_filter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "eligible",
+            "kind_filter"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "cards": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "destination": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "reorder_cards",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "cards",
+            "destination"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "bench_options": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "replace_active_after_ko",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bench_options"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "choose_yes_no",
+              "type": "string"
+            },
+            "prompt_text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "prompt_text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Setup: コイン勝者が先攻/後攻を選ぶ。応答は `yes` (true=自分が先攻)。",
+          "properties": {
+            "kind": {
+              "const": "choose_first_or_second",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "choose_initial_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "eligible"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "bench_max": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "place_initial_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "eligible",
+            "bench_max"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "entries": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "select_ability_order",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entries"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Tier 1-D: ChooseOne ブランチ選択。応答 `branch_index` は出した選択肢の並びの番号 (0..branch_count)。\n\n`original_indices` は、出した選択肢ごとのカードに書かれた分岐の何番目か。トレーナーズ・特性の\n「どちらかを選ぶ」で何も起きない分岐を出さなかったとき (出した並び ≠ 書かれた並び) だけ付く。\n無いときはキー自体が出ず (従来の wire と同一)、出した並び = 書かれた並び。",
+          "properties": {
+            "branch_count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "choose_one_branch",
+              "type": "string"
+            },
+            "labels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "original_indices": {
+              "items": {
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "branch_count",
+            "labels"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Phase 9: 山札上 peek + reorder (iron-valiant えんざん)。\n`peeked` は元順 (上→下)。応答 selected はそれを並び替えた順。",
+          "properties": {
+            "destination": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "peek_and_reorder",
+              "type": "string"
+            },
+            "peeked": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "peeked",
+            "destination"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Phase 9: 複数エネを複数ポケへ自由分配 (joltik バチュチャージ等)。\n応答: selected = energies の subset、counts[i] = pokemon_eligible への index。",
+          "properties": {
+            "energies": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "assign_energy_to_targets",
+              "type": "string"
+            },
+            "pokemon_eligible": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "energies",
+            "pokemon_eligible"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Phase 9: 相手のワザの 1 つを選ぶ (mimikyu ほうせきごっこ)。\n応答 branch_index に 0..attack_count。",
+          "properties": {
+            "attack_count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "choose_opponent_attack",
+              "type": "string"
+            },
+            "labels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "attack_count",
+            "labels"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "おじゃまロボの「のぞむなら、選んだカードを相手に入れ替えさせる」。相手のサイド `prize`\n(オモテにした) と相手の手札 `hand` (自分に見せた) は効果が無作為に選び終えている。\n応答: yes = 入れ替えるか。",
+          "properties": {
+            "hand": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "prize_hand_swap_choice",
+              "type": "string"
+            },
+            "prize": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "prize",
+            "hand"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "複数 source の各々から「いくつカウンタ (10 単位) を取るか」を独立に AI が\n選んで dest に合算移動 (sableye ダメージコレクト)。\n応答: counts[i] = sources[i].0 からの取得カウンタ数 (0..=sources[i].1)。",
+          "properties": {
+            "dest": {
+              "description": "合算先 entity",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "pick_amount_from_each",
+              "type": "string"
+            },
+            "sources": {
+              "description": "(source_entity, source の現在のカウンタ最大数)",
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "format": "uint8",
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "dest"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "対象 pokemon にかかっている特殊状態のうち 1 つを回復する選択\n(lumiose-galette「特殊状態も 1 つ回復」)。\n応答: branch_index に statuses[i] の index を入れる。",
+          "properties": {
+            "kind": {
+              "const": "choose_status_to_remove",
+              "type": "string"
+            },
+            "statuses": {
+              "description": "候補 status の名前 (\"poisoned\" / \"burned\" / \"asleep\" / \"paralyzed\" / \"confused\")",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "description": "対象 entity_id",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "target",
+            "statuses"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "複数候補ポケからワザを 1 つ選んで借用 (zoroark-2 イカサマ /\nslowking ひらめきチャレンジ / thievul-2 スキルシーフ / n-s-zoroark-ex\nナイトジョーカー / team-rocket-s-persian-ex こうまんしれい)。\n応答: selected[0] = 選んだ pokemon entity / branch_index = その pokemon の\nattacks 内 index。`min: 0` (「のぞむなら」= こうまんしれい) のときは `selected` を空にして\n選ばないこともできる (wire 形は不変、min/max は PromptMsg 共通のもの)。",
+          "properties": {
+            "candidates": {
+              "description": "(pokemon entity_id, ワザ名一覧) のペア群",
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "pick_attack_to_copy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "candidates"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "サイドを 1 枚とるときに、どれをとるかを選ぶ (とるサイドにオモテのカードがあるときだけ来る)。\n`face_up` はオモテのサイド (両者に公開済み、`card` 付き)、`face_down` はウラのサイドの枚数\n(ウラどうしは区別しないので entity_id は来ない)。\n応答: `selected` にオモテのサイド 1 枚の entity_id を入れるとそれをとる。`selected` を空にすると\nウラのサイドを 1 枚とる (`face_down > 0` のときだけ。そのとき `min` は 0)。`max` は 1。",
+          "properties": {
+            "face_down": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "face_up": {
+              "items": {
+                "$ref": "#/$defs/EntityDto"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "choose_prize",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "face_up",
+            "face_down"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "clock": {
+          "$ref": "#/$defs/ClockSnapshot"
+        },
+        "max": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "parent_request_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "resent": {
+          "type": "boolean"
+        },
+        "shuffle_after": {
+          "type": "boolean"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "prompt 時点の視点固有マスク state (protocol.md §8)。AI / 人間が「今どの盤面で\n何を選んでいるか」を request を遡らずに把握できるよう同梱する。旧クライアント\n互換のため optional (`#[serde(default)]`)。"
+        }
+      },
+      "required": [
+        "request_id",
+        "parent_request_id",
+        "resent",
+        "min",
+        "max",
+        "clock"
+      ],
+      "type": "object"
+    },
+    "RequestMsg": {
+      "properties": {
+        "clock": {
+          "$ref": "#/$defs/ClockSnapshot"
+        },
+        "legal_actions": {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "type": "array"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "resent": {
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/StateDto"
+        }
+      },
+      "required": [
+        "request_id",
+        "resent",
+        "state",
+        "legal_actions",
+        "clock"
+      ],
+      "type": "object"
+    },
+    "StateDto": {
+      "properties": {
+        "active_player": {
+          "type": "string"
+        },
+        "me": {
+          "$ref": "#/$defs/PlayerView"
+        },
+        "opp": {
+          "$ref": "#/$defs/PlayerView"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "stadium": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turn": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn",
+        "phase",
+        "active_player",
+        "me",
+        "opp"
+      ],
+      "type": "object"
+    },
+    "SubscribedMsg": {
+      "properties": {
+        "match_id": {
+          "type": "string"
+        },
+        "opponent": {
+          "$ref": "#/$defs/OpponentInfo"
+        },
+        "protocol_version": {
+          "type": "string"
+        },
+        "server_current_seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "session_token": {
+          "default": "",
+          "description": "再接続用セッショントークン (protocol §5.2)。サーバが発行し、AI は切断後の\n`Subscribe.session_token` にこの値を載せて同じ対戦・同じ視点へ再接続する。\n旧クライアント互換のため `#[serde(default)]` (空文字なら再接続経路は使えない)。",
+          "type": "string"
+        },
+        "time_control": {
+          "$ref": "#/$defs/TimeControl"
+        },
+        "your_player": {
+          "$ref": "#/$defs/WirePlayer"
+        }
+      },
+      "required": [
+        "protocol_version",
+        "match_id",
+        "your_player",
+        "server_current_seq",
+        "opponent",
+        "time_control",
+        "session_token"
+      ],
+      "type": "object"
+    },
+    "TimeControl": {
+      "description": "タイムコントロール設定 (subscribed メッセージで AI に通知)。",
+      "properties": {
+        "byoyomi_ms": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hard_per_response_ms": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "increment_ms": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/TimeControlKind"
+        },
+        "main_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "main_ms",
+        "increment_ms",
+        "byoyomi_ms",
+        "hard_per_response_ms"
+      ],
+      "type": "object"
+    },
+    "TimeControlKind": {
+      "enum": [
+        "sudden_death",
+        "increment",
+        "byoyomi",
+        "correspondence"
+      ],
+      "type": "string"
+    },
+    "WireActor": {
+      "description": "視点識別子。`\"me\"` / `\"opp\"` / `\"system\"`。",
+      "enum": [
+        "me",
+        "opp",
+        "system"
+      ],
+      "type": "string"
+    },
+    "WireClockOwner": {
+      "enum": [
+        "me",
+        "opp",
+        "none"
+      ],
+      "type": "string"
+    },
+    "WirePlayer": {
+      "description": "プレイヤー識別子 (subscribed.your_player 用)。`\"p1\"` / `\"p2\"`。",
+      "enum": [
+        "p1",
+        "p2"
+      ],
+      "type": "string"
+    },
+    "WirePlayerId": {
+      "enum": [
+        "p1",
+        "p2"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SubscribedMsg",
+      "properties": {
+        "type": {
+          "const": "subscribed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/EventMsg",
+      "properties": {
+        "type": {
+          "const": "event",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/RequestMsg",
+      "properties": {
+        "type": {
+          "const": "request",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/PromptMsg",
+      "properties": {
+        "type": {
+          "const": "prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/PingMsg",
+      "properties": {
+        "type": {
+          "const": "ping",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/ErrorMsg",
+      "properties": {
+        "type": {
+          "const": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ServerMessage"
+}

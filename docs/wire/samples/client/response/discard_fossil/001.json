@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "request_id": "r-0014",
+  "action": {
+    "id": "discard_fossil",
+    "entity_id": 9
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "event",
+  "seq": 7,
+  "actor": "me",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "deal_initial_hand",
+  "data": {
+    "player": "p1",
+    "entities": [
+      55,
+      26,
+      28,
+      47,
+      39,
+      59,
+      51
+    ]
+  }
+}

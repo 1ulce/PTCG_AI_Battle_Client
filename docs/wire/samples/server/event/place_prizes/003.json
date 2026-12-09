@@ -1,0 +1,19 @@
+{
+  "type": "event",
+  "seq": 24,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "place_prizes",
+  "data": {
+    "player": "p2",
+    "entities": [
+      80,
+      100,
+      107,
+      103,
+      118,
+      93
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "error",
+  "code": "protocol_violation",
+  "message": "no matchmaking intent: specify a room (--room), a bot (--vs), or ladder (--participant-id + --auth-token)",
+  "fatal": true
+}

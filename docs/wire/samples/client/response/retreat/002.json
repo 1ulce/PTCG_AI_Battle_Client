@@ -1,0 +1,11 @@
+{
+  "type": "response",
+  "request_id": "r-0035",
+  "action": {
+    "id": "retreat",
+    "to_bench_index": 0,
+    "energy_to_discard": [
+      54
+    ]
+  }
+}

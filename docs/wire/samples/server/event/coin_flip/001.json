@@ -1,0 +1,12 @@
+{
+  "type": "event",
+  "seq": 3,
+  "actor": "system",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "coin_flip",
+  "data": {
+    "purpose": "decide_first_player_chooser",
+    "result": "tail"
+  }
+}

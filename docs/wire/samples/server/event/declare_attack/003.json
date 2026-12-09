@@ -1,0 +1,13 @@
+{
+  "type": "event",
+  "seq": 119,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "declare_attack",
+  "data": {
+    "player": "p2",
+    "entity": 73,
+    "attack_index": 0
+  }
+}

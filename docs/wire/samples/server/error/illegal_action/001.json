@@ -1,0 +1,7 @@
+{
+  "type": "error",
+  "code": "illegal_action",
+  "message": "not in legal_actions",
+  "related_request_id": "r-0006",
+  "fatal": false
+}

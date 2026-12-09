@@ -1,0 +1,552 @@
+{
+  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.0.0). Do not edit by hand.",
+  "$defs": {
+    "Action": {
+      "description": "アクティブプレイヤーが Main で選ぶアクション。",
+      "oneOf": [
+        {
+          "description": "手札のカードを場/効果として使う",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "play_card",
+              "type": "string"
+            },
+            "target": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ActionTarget"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "場のポケモンの起動型特性を発動",
+          "properties": {
+            "ability_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "use_ability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id",
+            "ability_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Phase 17-zz: 手札のカードの起動型特性を発動 (`from_hand: true`)\n例: klinklang きんきゅうかいてん (手札から自身をベンチに出す)",
+          "properties": {
+            "ability_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "use_in_hand_ability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id",
+            "ability_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "場のスタジアムの起動型効果を発動",
+          "properties": {
+            "id": {
+              "const": "use_stadium_effect",
+              "type": "string"
+            },
+            "stadium_entity_id": {
+              "$ref": "#/$defs/EntityId"
+            }
+          },
+          "required": [
+            "id",
+            "stadium_entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "にげる (アクティブ → ベンチ、ベンチ → アクティブ)",
+          "properties": {
+            "energy_to_discard": {
+              "items": {
+                "$ref": "#/$defs/EntityId"
+              },
+              "type": "array"
+            },
+            "id": {
+              "const": "retreat",
+              "type": "string"
+            },
+            "to_bench_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "to_bench_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "アクティブポケモンのワザを使う (使うと番終了)。どのワザかは\n[`crate::attack_resolution::AttackRef`] と同じ組: `from_bench` が無ければバトルポケモンの\n`combined_attacks` (自分のカード → 進化前 → どうぐのワザ) の `attack_index` 番目、あれば\n「自分のベンチポケモンが持つワザを、すべて使える」(mew-ex きおくのらせん) で使う、その\nベンチポケモン (entity) のカードに書かれたワザの `attack_index` 番目。",
+          "properties": {
+            "attack_index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "from_bench": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EntityId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "const": "use_attack",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "attack_index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "明示的に番終了",
+          "properties": {
+            "id": {
+              "const": "end_turn",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Tier 1-L: 場の化石 (`GameState::is_in_play_fossil`) を自分の番中に任意トラッシュ。\n進化スタック / 付着エネ / どうぐも一緒に discard 行き。",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/EntityId"
+            },
+            "id": {
+              "const": "discard_fossil",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "entity_id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "投了 (実装裁量、MAY)",
+          "properties": {
+            "id": {
+              "const": "concede",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ActionTarget": {
+      "description": "アクションが指す対象 (場のポケモン / スタジアム)。",
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "own_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "own_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "opp_active",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "index": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "opp_bench",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "stadium",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ChoiceMsg": {
+      "properties": {
+        "branch_index": {
+          "description": "Tier 1-D: ChooseOneBranch 用のブランチ index 応答",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "counts": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "selected": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "yes": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "selected"
+      ],
+      "type": "object"
+    },
+    "DeckEntry": {
+      "description": "デッキリストの 1 行。",
+      "properties": {
+        "count": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slug": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "count"
+      ],
+      "type": "object"
+    },
+    "DeckList": {
+      "description": "デッキリスト 1 件 (slug + 枚数の宣言)。",
+      "properties": {
+        "cards": {
+          "description": "カード行 (slug + 枚数)。",
+          "items": {
+            "$ref": "#/$defs/DeckEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "表示名 (任意)。",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "type": "object"
+    },
+    "EntityId": {
+      "description": "マッチ内で一意なエンティティ ID。\n\n物理カード 1 枚 = 1 `entity_id`。マッチ開始時に確定し、終了まで同一カードを指す\n(スキル §8.3.2 / プロトコル §8.3.2 準拠)。",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "PongMsg": {
+      "properties": {
+        "last_seen_seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "last_seen_seq"
+      ],
+      "type": "object"
+    },
+    "ResponseMsg": {
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "action"
+      ],
+      "type": "object"
+    },
+    "ResyncMsg": {
+      "properties": {
+        "missing_from": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "missing_to": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "missing_from",
+        "missing_to"
+      ],
+      "type": "object"
+    },
+    "SubscribeMsg": {
+      "properties": {
+        "auth_token": {
+          "default": "",
+          "description": "登録時に発行された認証トークン (平文)。サーバ側でハッシュして `secret_hash` と照合。",
+          "type": "string"
+        },
+        "bucket": {
+          "default": "",
+          "description": "入りたい待機列のキー (時間制御 / フォーマット)。空ならサーバ既定バケット。",
+          "type": "string"
+        },
+        "decklist": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeckList"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "持参デッキ (BYO)。slug+枚数で registry 非依存。サーバが自分の registry で resolve して\n自陣のデッキにする (None=サーバ既定デッキにフォールバック)。"
+        },
+        "display_name": {
+          "default": "",
+          "description": "表示用の名前 (web の「進行中の対戦」「直近結果」に出す。空ならサーバが intent から導出)。\nladder は participant_id を使うので不要。旧クライアントは空 (`#[serde(default)]`)。",
+          "type": "string"
+        },
+        "from_seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "match_id": {
+          "type": "string"
+        },
+        "participant_id": {
+          "default": "",
+          "description": "ライブ ladder の登録アカウント ID (ハンドル)。新規参加時に認証ゲートで照合する。\nself-play / 再接続 / 旧クライアントは空 (`#[serde(default)]`)。",
+          "type": "string"
+        },
+        "room": {
+          "default": "",
+          "description": "プライベートルームID。同じ room を指定した 2 接続を確実にペアにする (空=ルーム意図なし)。",
+          "type": "string"
+        },
+        "session_token": {
+          "type": "string"
+        },
+        "vs_bot": {
+          "default": "",
+          "description": "内蔵 bot 相手をリクエストする場合の bot 名 (空=なし)。サーバが in-process bot と即対戦させる。",
+          "type": "string"
+        }
+      },
+      "required": [
+        "match_id",
+        "session_token",
+        "from_seq"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SubscribeMsg",
+      "properties": {
+        "type": {
+          "const": "subscribe",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/ResponseMsg",
+      "properties": {
+        "type": {
+          "const": "response",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/ChoiceMsg",
+      "properties": {
+        "type": {
+          "const": "choice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/PongMsg",
+      "properties": {
+        "type": {
+          "const": "pong",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/ResyncMsg",
+      "properties": {
+        "type": {
+          "const": "resync",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ClientMessage"
+}

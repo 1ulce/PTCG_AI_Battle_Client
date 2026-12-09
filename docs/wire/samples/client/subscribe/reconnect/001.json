@@ -1,0 +1,13 @@
+{
+  "type": "subscribe",
+  "match_id": "",
+  "session_token": "sample-session-token-p1",
+  "from_seq": 65,
+  "participant_id": "",
+  "auth_token": "",
+  "bucket": "",
+  "room": "",
+  "vs_bot": "",
+  "decklist": null,
+  "display_name": ""
+}

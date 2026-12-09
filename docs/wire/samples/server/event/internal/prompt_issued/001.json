@@ -1,0 +1,11 @@
+{
+  "type": "event",
+  "seq": 4,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "internal",
+  "data": {
+    "name": "prompt_issued"
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "type": "prompt",
+  "request_id": "p-0157",
+  "parent_request_id": "r-0156",
+  "resent": false,
+  "kind": "peek_and_reorder",
+  "peeked": [
+    27,
+    19,
+    16,
+    12
+  ],
+  "destination": "deck_top",
+  "min": 4,
+  "max": 4,
+  "state": {
+    "turn": 57,
+    "phase": "main",
+    "active_player": "me",
+    "me": {
+      "active": {
+        "entity_id": 10,
+        "card": "iron-valiant-2",
+        "stage": "basic",
+        "evolution_stack": [],
+        "hp_max": 130,
+        "damage": 0,
+        "energy_attached": [
+          {
+            "entity_id": 54,
+            "card": "psychic-energy"
+          }
+        ],
+        "status_conditions": [],
+        "abilities_used_this_turn": [],
+        "is_terastallized": false,
+        "turn_in_play": 22
+      },
+      "bench": [
+        {
+          "entity_id": 8,
+          "card": "klefki-2",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 70,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 37,
+              "card": "darkness-energy"
+            },
+            {
+              "entity_id": 56,
+              "card": "psychic-energy"
+            }
+          ],
+          "tool_attached": {
+            "entity_id": 32,
+            "card": "powerglass"
+          },
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 28
+        },
+        {
+          "entity_id": 14,
+          "card": "roselia",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 20,
+          "energy_attached": [
+            {
+              "entity_id": 53,
+              "card": "psychic-energy"
+            },
+            {
+              "entity_id": 39,
+              "card": "darkness-energy"
+            }
+          ],
+          "tool_attached": {
+            "entity_id": 30,
+            "card": "powerglass"
+          },
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 29
+        },
+        {
+          "entity_id": 13,
+          "card": "roselia",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 41,
+              "card": "darkness-energy"
+            }
+          ],
+          "tool_attached": {
+            "entity_id": 31,
+            "card": "powerglass"
+          },
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 25
+        },
+        {
+          "entity_id": 2,
+          "card": "munkidori",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 110,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 58,
+              "card": "psychic-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 24
+        },
+        {
+          "entity_id": 15,
+          "card": "komala",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 100,
+          "damage": 20,
+          "energy_attached": [],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 28
+        }
+      ],
+      "hand": [
+        {
+          "entity_id": 25,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 5,
+          "card": "klefki-2"
+        },
+        {
+          "entity_id": 4,
+          "card": "munkidori"
+        },
+        {
+          "entity_id": 6,
+          "card": "klefki-2"
+        },
+        {
+          "entity_id": 20,
+          "card": "indeedee"
+        },
+        {
+          "entity_id": 17,
+          "card": "komala"
+        },
+        {
+          "entity_id": 1,
+          "card": "munkidori"
+        },
+        {
+          "entity_id": 42,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 11,
+          "card": "roselia"
+        },
+        {
+          "entity_id": 40,
+          "card": "darkness-energy"
+        }
+      ],
+      "deck_size": 9,
+      "discard": [
+        {
+          "entity_id": 26,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 36,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 59,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 52,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 46,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 47,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 44,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 18,
+          "card": "komala"
+        },
+        {
+          "entity_id": 33,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 35,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 34,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 28,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 9,
+          "card": "iron-valiant-2"
+        },
+        {
+          "entity_id": 3,
+          "card": "munkidori"
+        },
+        {
+          "entity_id": 60,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 7,
+          "card": "klefki-2"
+        },
+        {
+          "entity_id": 23,
+          "card": "lumiose-galette"
+        },
+        {
+          "entity_id": 22,
+          "card": "lumiose-galette"
+        },
+        {
+          "entity_id": 51,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 43,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 50,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 48,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 55,
+          "card": "psychic-energy"
+        }
+      ],
+      "lost_zone": [],
+      "prizes": [
+        {
+          "entity_id": 38
+        },
+        {
+          "entity_id": 21
+        }
+      ],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    },
+    "opp": {
+      "active": {
+        "entity_id": 62,
+        "card": "munkidori",
+        "stage": "basic",
+        "evolution_stack": [],
+        "hp_max": 110,
+        "damage": 0,
+        "energy_attached": [],
+        "status_conditions": [],
+        "abilities_used_this_turn": [],
+        "is_terastallized": false,
+        "turn_in_play": 4
+      },
+      "bench": [
+        {
+          "entity_id": 77,
+          "card": "komala",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 100,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 118,
+              "card": "psychic-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 8
+        },
+        {
+          "entity_id": 80,
+          "card": "indeedee",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 100,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 108,
+              "card": "metal-energy"
+            },
+            {
+              "entity_id": 99,
+              "card": "darkness-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 12
+        },
+        {
+          "entity_id": 63,
+          "card": "munkidori",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 110,
+          "damage": 0,
+          "energy_attached": [
+            {
+              "entity_id": 105,
+              "card": "darkness-energy"
+            }
+          ],
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 28
+        },
+        {
+          "entity_id": 71,
+          "card": "roselia",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 60,
+          "damage": 0,
+          "energy_attached": [],
+          "tool_attached": {
+            "entity_id": 90,
+            "card": "powerglass"
+          },
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 28
+        },
+        {
+          "entity_id": 79,
+          "card": "indeedee",
+          "stage": "basic",
+          "evolution_stack": [],
+          "hp_max": 100,
+          "damage": 0,
+          "energy_attached": [],
+          "tool_attached": {
+            "entity_id": 89,
+            "card": "powerglass"
+          },
+          "status_conditions": [],
+          "abilities_used_this_turn": [],
+          "is_terastallized": false,
+          "turn_in_play": 23
+        }
+      ],
+      "hand": [
+        {
+          "entity_id": 72
+        },
+        {
+          "entity_id": 87
+        },
+        {
+          "entity_id": 68
+        },
+        {
+          "entity_id": 73
+        },
+        {
+          "entity_id": 67
+        },
+        {
+          "entity_id": 64
+        },
+        {
+          "entity_id": 76
+        },
+        {
+          "entity_id": 84
+        },
+        {
+          "entity_id": 65
+        }
+      ],
+      "deck_size": 11,
+      "discard": [
+        {
+          "entity_id": 93,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 97,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 82,
+          "card": "lumiose-galette"
+        },
+        {
+          "entity_id": 88,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 106,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 104,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 96,
+          "card": "amarys"
+        },
+        {
+          "entity_id": 86,
+          "card": "buddy-buddy-poffin"
+        },
+        {
+          "entity_id": 117,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 109,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 119,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 110,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 116,
+          "card": "psychic-energy"
+        },
+        {
+          "entity_id": 75,
+          "card": "komala"
+        },
+        {
+          "entity_id": 66,
+          "card": "klefki-2"
+        },
+        {
+          "entity_id": 107,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 61,
+          "card": "munkidori"
+        },
+        {
+          "entity_id": 112,
+          "card": "metal-energy"
+        },
+        {
+          "entity_id": 70,
+          "card": "iron-valiant-2"
+        },
+        {
+          "entity_id": 103,
+          "card": "darkness-energy"
+        },
+        {
+          "entity_id": 81,
+          "card": "lumiose-galette"
+        },
+        {
+          "entity_id": 114,
+          "card": "psychic-energy"
+        }
+      ],
+      "lost_zone": [],
+      "prizes": [
+        {
+          "entity_id": 91
+        },
+        {
+          "entity_id": 113
+        },
+        {
+          "entity_id": 115
+        },
+        {
+          "entity_id": 92
+        },
+        {
+          "entity_id": 120
+        },
+        {
+          "entity_id": 94
+        }
+      ],
+      "energy_attached_this_turn": true,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    }
+  },
+  "clock": {
+    "my_remaining_ms": 9223372036854775807,
+    "opp_remaining_ms": 9223372036854775807,
+    "running_for": "me",
+    "my_deadline_unix_ms": 1800000060000
+  }
+}

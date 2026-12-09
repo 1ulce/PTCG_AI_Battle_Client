@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "request_id": "r-0021",
+  "action": {
+    "id": "use_attack",
+    "attack_index": 0
+  }
+}

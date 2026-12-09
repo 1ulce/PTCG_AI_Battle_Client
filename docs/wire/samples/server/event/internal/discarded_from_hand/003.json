@@ -1,0 +1,11 @@
+{
+  "type": "event",
+  "seq": 37,
+  "actor": "opp",
+  "timestamp_unix_ms": 1800000000000,
+  "replayed": false,
+  "kind": "internal",
+  "data": {
+    "name": "discarded_from_hand"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "prompt",
+  "request_id": "p-0001",
+  "parent_request_id": "r-0000",
+  "resent": false,
+  "kind": "choose_first_or_second",
+  "min": 0,
+  "max": 0,
+  "state": {
+    "turn": 0,
+    "phase": "turn_start",
+    "active_player": "opp",
+    "me": {
+      "bench": [],
+      "hand": [],
+      "deck_size": 60,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    },
+    "opp": {
+      "bench": [],
+      "hand": [],
+      "deck_size": 60,
+      "discard": [],
+      "lost_zone": [],
+      "prizes": [],
+      "energy_attached_this_turn": false,
+      "supporter_played_this_turn": false,
+      "mulligan_count": 0,
+      "had_ko_last_turn": false
+    }
+  },
+  "clock": {
+    "my_remaining_ms": 9223372036854775807,
+    "opp_remaining_ms": 9223372036854775807,
+    "running_for": "me",
+    "my_deadline_unix_ms": 1800000060000
+  }
+}
