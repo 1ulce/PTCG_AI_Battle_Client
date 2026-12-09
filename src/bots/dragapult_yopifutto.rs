@@ -49,7 +49,7 @@ pub struct DragapultYopifuttoBot {
     pending_target: Option<u32>,
     /// 直前に出した探索カードの slug (poffin / poke-pad / ultra-ball / meowth-ex / crispin)。
     /// 直後の `ChooseFromZone` でカード別・番別の対象選択に使う。take 後にクリア。
-    pending_search: Option<String>,
+    pending_search: super::PendingSearch,
     /// 番内フラグの基準ターン (変わったらリセット)。
     current_turn: Option<u32>,
     /// この番にアンフェアスタンプを使ったか (スペシャルレッドカードの F-a-13 条件用)。
@@ -69,7 +69,7 @@ impl DragapultYopifuttoBot {
             registry,
             fallback: RandomPolicy,
             pending_target: None,
-            pending_search: None,
+            pending_search: super::PendingSearch::default(),
             current_turn: None,
             unfair_stamp_used_this_turn: false,
             pending_distribute: None,
@@ -95,7 +95,7 @@ impl BotPolicy for DragapultYopifuttoBot {
         // 全行動に優先して特性「ていさつしれい」(drakloak) を使う (仕様 §5.6 RECON / C-a-10 / F-a-9)。
         if let Some(a) = find_recon_directive(state, legal) {
             // 加える1枚は recon 専用の優先 (場ポケ数 + 番別、C-a-10/F-a-9) で選ぶ。
-            self.pending_search = Some("recon".to_string());
+            self.pending_search.set(Some("recon".to_string()));
             return Ok(a);
         }
         // さかてにとる (§F-a-10): 前の番に自ポケがきぜつしていれば、場の fezandipiti-ex で
@@ -127,7 +127,8 @@ impl BotPolicy for DragapultYopifuttoBot {
         // engine が legal_actions から除外する (むずむずかふん修正済) ので「合法なら使う」でよい。
         if let Some(a) = find_goods_play(state, legal) {
             // 直後の探索 prompt 用に、出したグッズ slug を記録 (カード別の対象選択)。
-            self.pending_search = play_card_slug(state, &a).map(str::to_string);
+            self.pending_search
+                .set(play_card_slug(state, &a).map(str::to_string));
             return Ok(a);
         }
         // エネ付与 (§5.4): ドラパルトライン (drakloak>dragapult-ex>dreepy) を炎+超に近づける。
@@ -148,7 +149,8 @@ impl BotPolicy for DragapultYopifuttoBot {
         // サポート (§5.5): アカマツ (エネ加速) → リーリエ (ドロー)。サポートは番1回。
         if let Some(a) = find_supporter(state, legal) {
             // アカマツは基本エネサーチ prompt を出す (リーリエは出さない)。
-            self.pending_search = play_card_slug(state, &a).map(str::to_string);
+            self.pending_search
+                .set(play_card_slug(state, &a).map(str::to_string));
             return Ok(a);
         }
         // カースドボム (ヨノワール、自滅して相手にダメカン13): 相手サイド>1 かつ 130 で倒せる ex が
@@ -186,6 +188,18 @@ impl BotPolicy for DragapultYopifuttoBot {
 
     fn choose_prompt(&mut self, p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoice {
         match &p.kind {
+            // 原文 (A/B/F 群)「ニャースexを加えてベンチに出して特性『おくのてキャッチ』を使用」:
+            // ニャースexをベンチに出したら おくのてキャッチ (1回使える) は使う。原文はベンチに出す
+            // 場面をすべて「特性を使用」とセットで書いている。
+            PromptDto::ChooseYesNo { .. } if self.pending_search.okunote_yes_available() => {
+                self.pending_search.mark_okunote_yes_given();
+                PromptChoice {
+                    selected: vec![],
+                    counts: vec![],
+                    yes: Some(true),
+                    branch_index: None,
+                }
+            }
             // G6: ジャンケン (コイン) に勝ったら先攻を選ぶ (yes=true → 自分が先攻)。
             // ※竹内版は後攻。よぴふっと版は原文 A-a「勝ち＝先攻をとる」。
             PromptDto::ChooseFirstOrSecond => PromptChoice {
@@ -455,7 +469,7 @@ impl DragapultYopifuttoBot {
             .find(|a| play_card_slug(state, a) == Some("meowth-ex"))
         {
             // おくのてキャッチで「ボスの指令」を取りにいく。
-            self.pending_search = Some("okunote-boss".to_string());
+            self.pending_search.set(Some("okunote-boss".to_string()));
             return Some(meowth.clone());
         }
         None
@@ -486,7 +500,7 @@ impl DragapultYopifuttoBot {
                 .iter()
                 .find(|a| play_card_slug(state, a) == Some("meowth-ex"))
             {
-                self.pending_search = Some("okunote-boss".to_string());
+                self.pending_search.set(Some("okunote-boss".to_string()));
                 return Some(m.clone());
             }
             return None;
@@ -1504,6 +1518,33 @@ mod tests {
     };
     use crate::wire::action::EntityId;
     use crate::wire::state::PlayerView;
+
+    /// おくのてキャッチ (ニャースexの誘発 yes/no) に yes と答えるのは pending_search 1 回につき 1 回だけ。
+    /// pending_search が消費されずに残っていても、別の yes/no (別の「のぞむなら」等) にまで yes と答えない
+    /// (2 回目以降は戦略外 = fallback の無作為応答)。
+    #[test]
+    fn okunote_yes_is_answered_only_once_per_pending_search() {
+        let mut bot = DragapultYopifuttoBot::new(CardFacts::new());
+        let mut r = rng();
+        bot.pending_search.set(Some("okunote".to_string()));
+        let yes_no = || {
+            dummy_prompt(PromptDto::ChooseYesNo {
+                prompt_text: "Activate optional effect?".into(),
+            })
+        };
+        assert_eq!(
+            bot.choose_prompt(&yes_no(), &mut r).yes,
+            Some(true),
+            "おくのてキャッチは使う"
+        );
+        let answers: std::collections::HashSet<Option<bool>> = (0..16)
+            .map(|_| bot.choose_prompt(&yes_no(), &mut r).yes)
+            .collect();
+        assert!(
+            answers.contains(&Some(false)),
+            "2 回目以降の yes/no は okunote 扱いしない: {answers:?}"
+        );
+    }
 
     #[test]
     fn chooses_to_go_first() {
@@ -3381,6 +3422,19 @@ mod tests {
             matches!(a, ActionDto::PlayCard { entity_id, .. } if entity_id == EntityId(98)),
             "D 群: ボス無し → ニャースex で補充 (got {a:?})"
         );
+        // 「1回使える」の yes/no: おくのてキャッチは使う (原文はベンチに出す = 特性を使用)
+        let yn = crate::bots::testutil::dummy_prompt(PromptDto::ChooseYesNo {
+            prompt_text: String::new(),
+        });
+        // 無作為ではなく常に使う (yes は記録 1 回につき 1 回なので、記録を立て直して繰り返す)
+        for _ in 0..16 {
+            assert_eq!(
+                bot.choose_prompt(&yn, &mut r).yes,
+                Some(true),
+                "おくのてキャッチは常に使う"
+            );
+            bot.pending_search.set(Some("okunote-boss".to_string()));
+        }
     }
 
     #[test]

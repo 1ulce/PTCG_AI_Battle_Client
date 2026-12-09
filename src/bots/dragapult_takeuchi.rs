@@ -55,7 +55,7 @@ pub struct DragapultTakeuchiBot {
     pending_target: Option<u32>,
     /// 直前に出した探索カードの slug (poke-pad / buddy-buddy-poffin / ultra-ball)。
     /// 直後の `ChooseFromZone` で §5.3 のカード別フェッチ対象選択に使う。take 後にクリア。
-    pending_search: Option<String>,
+    pending_search: super::PendingSearch,
     /// 番内フラグの基準ターン (変わったらリセット)。
     current_turn: Option<u32>,
     /// §5.7 強制発動カースドボムを使った直後か (対象を §5.7 優先でなく RANDOM にする)。
@@ -82,7 +82,7 @@ impl DragapultTakeuchiBot {
             registry,
             fallback: RandomPolicy,
             pending_target: None,
-            pending_search: None,
+            pending_search: super::PendingSearch::default(),
             current_turn: None,
             pending_cursed_random: false,
             pending_rare_candy: false,
@@ -111,13 +111,13 @@ impl BotPolicy for DragapultTakeuchiBot {
             self.crispin_attach_target = None;
             // 直後の prompt で消費される前提だが、prompt 未発火で番を跨ぐ場合の stale を防ぐ。
             self.pending_target = None;
-            self.pending_search = None;
+            self.pending_search.set(None);
         }
         // 全行動に優先して特性「ていさつしれい」(drakloak) を使う (仕様 共通行動 / U1 / V1)。
         // 引いたカードの選択 (look_at_deck_top) は後続 prompt で GAP-5 によりランダム応答。
         if let Some(a) = find_recon_directive(state, legal) {
             // GAP-5: recon の「加える1枚」は無作為。stale な goods source を持ち込まないようクリア。
-            self.pending_search = None;
+            self.pending_search.set(None);
             return Ok(a);
         }
         // カースドボム: ヨノワール (dusknoir) に進化したらすぐ使う (§5.7)。自身を気絶させ
@@ -143,7 +143,8 @@ impl BotPolicy for DragapultTakeuchiBot {
         // ③ グッズ (§5.3): poke-pad → buddy-buddy-poffin → ultra-ball → night-stretcher。
         // 出したグッズ slug を記録し、直後の ChooseFromZone でカード別フェッチ (§5.3) に使う。
         if let Some(a) = find_goods(state, legal) {
-            self.pending_search = play_card_slug(state, &a).map(str::to_string);
+            self.pending_search
+                .set(play_card_slug(state, &a).map(str::to_string));
             return Ok(a);
         }
         // §5.8 にげエネ: にげたいのににげエネ不足なら、バトル場に付けてにげを可能にする
@@ -170,7 +171,7 @@ impl BotPolicy for DragapultTakeuchiBot {
             // 直後の ChooseFromZone 用に pending_search を設定:
             // crispin = エネサーチ (§5.6.1、装着先優先は §V5(c) 直接プレイ) /
             // meowth-ex = おくのてキャッチのサポートサーチ (§5.6) / それ以外はクリア。
-            self.pending_search = match play_card_slug(state, &a) {
+            let source = match play_card_slug(state, &a) {
                 Some("crispin") => {
                     self.crispin_attach_pri = CRISPIN_ATTACH_PRIORITY_DIRECT;
                     Some("crispin".to_string())
@@ -178,6 +179,7 @@ impl BotPolicy for DragapultTakeuchiBot {
                 Some("meowth-ex") => Some("okunote".to_string()),
                 _ => None,
             };
+            self.pending_search.set(source);
             return Ok(a);
         }
         // V6 / T1.5 (サポート後の妨害・スタジアム、順不同 G1): unfair-stamp / special-red-card /
@@ -211,6 +213,18 @@ impl BotPolicy for DragapultTakeuchiBot {
 
     fn choose_prompt(&mut self, p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoice {
         match &p.kind {
+            // §5.6 / 原文「ハイパーボールでニャースexを出して特性『おくのてキャッチ』でサポートを手札に
+            // 加えてきてください」: ニャースexをベンチに出したら おくのてキャッチ (1回使える) は使う。
+            // 原文はニャースexをベンチに出す場面をすべて「特性を使用」とセットで書いている。
+            PromptDto::ChooseYesNo { .. } if self.pending_search.okunote_yes_available() => {
+                self.pending_search.mark_okunote_yes_given();
+                PromptChoice {
+                    selected: vec![],
+                    counts: vec![],
+                    yes: Some(true),
+                    branch_index: None,
+                }
+            }
             // G6: ジャンケン (コイン) に勝ったら後攻を選ぶ (yes=false → 相手が先攻)。
             // 後攻を選んだ = 自分は後攻 (am_i_first=false)。
             PromptDto::ChooseFirstOrSecond => {
@@ -1573,6 +1587,33 @@ mod tests {
     use crate::wire::action::EntityId;
     use crate::wire::state::PlayerView;
 
+    /// おくのてキャッチ (ニャースexの誘発 yes/no) に yes と答えるのは pending_search 1 回につき 1 回だけ。
+    /// pending_search が消費されずに残っていても、別の yes/no (別の「のぞむなら」等) にまで yes と答えない
+    /// (2 回目以降は戦略外 = fallback の無作為応答)。
+    #[test]
+    fn okunote_yes_is_answered_only_once_per_pending_search() {
+        let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
+        let mut r = rng();
+        bot.pending_search.set(Some("okunote".to_string()));
+        let yes_no = || {
+            dummy_prompt(PromptDto::ChooseYesNo {
+                prompt_text: "Activate optional effect?".into(),
+            })
+        };
+        assert_eq!(
+            bot.choose_prompt(&yes_no(), &mut r).yes,
+            Some(true),
+            "おくのてキャッチは使う"
+        );
+        let answers: std::collections::HashSet<Option<bool>> = (0..16)
+            .map(|_| bot.choose_prompt(&yes_no(), &mut r).yes)
+            .collect();
+        assert!(
+            answers.contains(&Some(false)),
+            "2 回目以降の yes/no は okunote 扱いしない: {answers:?}"
+        );
+    }
+
     #[test]
     fn chooses_to_go_second() {
         // G6: コイン勝者なら後攻 (yes=false)。
@@ -2347,7 +2388,7 @@ mod tests {
         min: u8,
         max: u8,
     ) -> Vec<u32> {
-        bot.pending_search = Some(source.to_string());
+        bot.pending_search.set(Some(source.to_string()));
         let mut p = prompt_with_state(
             PromptDto::ChooseFromZone {
                 zone: "my_deck".into(),
@@ -3009,7 +3050,7 @@ mod tests {
         let state = state_with("me", me);
 
         // 段1: エネ search (deck の 炎/超)。pending_search="crispin" を立てて投げる。
-        bot.pending_search = Some("crispin".to_string());
+        bot.pending_search.set(Some("crispin".to_string()));
         let opts_deck = vec![
             EntityDto {
                 entity_id: 90,
@@ -3118,6 +3159,19 @@ mod tests {
             "meowth-ex を場に出す (got {a:?})"
         );
         assert_eq!(bot.pending_search.as_deref(), Some("okunote"));
+        // 「1回使える」の yes/no: おくのてキャッチは使う (原文はベンチに出す = 特性を使用)
+        let yn = crate::bots::testutil::dummy_prompt(PromptDto::ChooseYesNo {
+            prompt_text: String::new(),
+        });
+        // 無作為ではなく常に使う (yes は記録 1 回につき 1 回なので、記録を立て直して繰り返す)
+        for _ in 0..16 {
+            assert_eq!(
+                bot.choose_prompt(&yn, &mut r).yes,
+                Some(true),
+                "おくのてキャッチは常に使う"
+            );
+            bot.pending_search.set(Some("okunote".to_string()));
+        }
     }
 
     #[test]
@@ -3311,7 +3365,7 @@ mod tests {
         // crispin エネ search が 1 枚しか取れない → keep-in-hand prompt が来ないので
         // crispin_stage を進めない (stale 化による別 prompt 誤消費を防ぐ)。
         let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
-        bot.pending_search = Some("crispin".to_string());
+        bot.pending_search.set(Some("crispin".to_string()));
         let mut r = rng();
         let opts = vec![EntityDto {
             entity_id: 90,

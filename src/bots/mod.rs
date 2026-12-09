@@ -62,6 +62,59 @@ pub trait BotPolicy: Send {
     fn choose_prompt(&mut self, p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoice;
 }
 
+/// ペルソナ bot の「直前に出したカード」の記録 (直後の prompt でカード別に応答するため)。
+///
+/// おくのてキャッチ (ニャースexの誘発 yes/no) に yes と答えるのは、記録 1 回につき 1 回だけ
+/// ([`Self::okunote_yes_available`] → [`Self::mark_okunote_yes_given`])。記録が消費されずに残って
+/// いても、別の yes/no (別の「のぞむなら」等) にまで yes と答えないようにする。記録を変える
+/// ([`Self::set`]) か取り出す ([`Self::take`]) と、yes の権利も新しくなる / 消える。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PendingSearch {
+    source: Option<String>,
+    okunote_yes_given: bool,
+}
+
+impl PendingSearch {
+    /// 記録を置き換える (おくのてキャッチの yes の権利も新しくする)。
+    pub fn set(&mut self, source: Option<String>) {
+        self.source = source;
+        self.okunote_yes_given = false;
+    }
+
+    /// 記録を取り出す (直後の ChooseFromZone で消費)。
+    pub fn take(&mut self) -> Option<String> {
+        self.okunote_yes_given = false;
+        self.source.take()
+    }
+
+    #[must_use]
+    pub fn as_deref(&self) -> Option<&str> {
+        self.source.as_deref()
+    }
+
+    /// この記録でまだおくのてキャッチの yes/no に答えていないか。
+    #[must_use]
+    pub fn okunote_yes_available(&self) -> bool {
+        okunote_pending(self.source.as_deref()) && !self.okunote_yes_given
+    }
+
+    /// おくのてキャッチの yes/no に yes と答えた (この記録では 2 回目を答えない)。
+    pub fn mark_okunote_yes_given(&mut self) {
+        self.okunote_yes_given = true;
+    }
+}
+
+/// 直前に出したカードがニャースex (おくのてキャッチの対象を決める `pending_search` が
+/// `okunote` / `okunote-boss` / 出したカードの slug `meowth-ex`) か。ペルソナ bot は
+/// ニャースexをベンチに出したら「おくのてキャッチ」(「1回使える」誘発 = yes/no) を使う。
+#[must_use]
+fn okunote_pending(pending_search: Option<&str>) -> bool {
+    matches!(
+        pending_search,
+        Some("okunote" | "okunote-boss" | "meowth-ex")
+    )
+}
+
 /// 利用可能な bot 名の一覧 (`--bot` のヘルプ・検証用)。
 #[must_use]
 pub fn available() -> &'static [&'static str] {
