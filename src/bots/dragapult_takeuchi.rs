@@ -253,6 +253,9 @@ impl BotPolicy for DragapultTakeuchiBot {
                 per_target_max,
             } => distribute_damage_low_hp_first(p, eligible, *total, *per_target_max)
                 .unwrap_or_else(|| self.fallback.choose_prompt(p, rng)),
+            // 場のエネルギーを「個数」で選ぶ prompt (`units` あり、N個トラッシュ / つけ替え) は
+            // 指示書に選び方が無いので発明せず無作為 (fallback = random が個数の規則を守る)。
+            PromptDto::ChooseFromZone { units: Some(_), .. } => self.fallback.choose_prompt(p, rng),
             // ChooseFromZone は (a) crispin の装着 2 段 / (b) ハイパーボールの手札トラッシュ cost /
             // (c) デッキ探索 に使われる。crispin 段階を最優先で判定し、残りは手札メンバーシップで判別。
             PromptDto::ChooseFromZone { options, .. } => self.choose_from_zone(p, options, rng),
@@ -1648,6 +1651,23 @@ mod tests {
         uniq.dedup();
         assert_eq!(uniq.len(), 3, "重複なし");
         assert!(c.selected.iter().all(|t| targets.contains(t)));
+    }
+
+    /// 場のエネルギーを個数で選ぶ choose_from_zone (`units` あり) は指示書に無いので無作為だが、
+    /// 個数の規則 (枚数 ≤ required ≤ 個数の合計) を満たす合法な選択を返す。
+    #[test]
+    fn energy_units_choose_from_zone_is_answered_legally() {
+        let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
+        let p = crate::bots::testutil::energy_units_prompt();
+        let mut r = rng();
+        for _ in 0..32 {
+            let c = bot.choose_prompt(&p, &mut r);
+            assert!(
+                crate::bots::testutil::energy_units_choice_is_legal(&p, &c.selected),
+                "{:?}",
+                c.selected
+            );
+        }
     }
 
     #[test]

@@ -510,6 +510,69 @@ pub(crate) mod testutil {
         }
     }
 
+    /// 場のエネルギーを個数で選ぶ choose_from_zone: 候補 [10 = 3 個ぶん (イグニッション),
+    /// 11 = 基本炎, 12 = 基本炎] から「2 個」(min = max = 2 は互換値)。
+    pub fn energy_units_prompt() -> PromptMsg {
+        let mut me = empty_player();
+        let mut active = in_play(1, "camerupt");
+        active.energy_attached = [
+            (10, "ignition-energy"),
+            (11, "fire-energy"),
+            (12, "fire-energy"),
+        ]
+        .iter()
+        .map(|(e, s)| EntityDto {
+            entity_id: *e,
+            card: Some((*s).to_string()),
+        })
+        .collect();
+        me.active = Some(active);
+        let mut p = prompt_with_state(
+            PromptDto::ChooseFromZone {
+                zone: "deck".to_string(),
+                options: [
+                    (10, "ignition-energy"),
+                    (11, "fire-energy"),
+                    (12, "fire-energy"),
+                ]
+                .iter()
+                .map(|(e, s)| EntityDto {
+                    entity_id: *e,
+                    card: Some((*s).to_string()),
+                })
+                .collect(),
+                units: Some(crate::wire::protocol::EnergyUnitsDto {
+                    required: 2,
+                    option_units: vec![3, 1, 1],
+                }),
+                for_pokemon: None,
+            },
+            state_with("me", me),
+        );
+        p.min = 2;
+        p.max = 2;
+        p
+    }
+
+    /// `energy_units_prompt` 等 (units あり) への選択が合法か (重複なし・候補内・個数の規則)。
+    pub fn energy_units_choice_is_legal(p: &PromptMsg, selected: &[u32]) -> bool {
+        let PromptDto::ChooseFromZone {
+            options,
+            units: Some(u),
+            ..
+        } = &p.kind
+        else {
+            return false;
+        };
+        let ids: Vec<u32> = options.iter().map(|o| o.entity_id).collect();
+        let mut uniq = selected.to_vec();
+        uniq.sort_unstable();
+        uniq.dedup();
+        uniq.len() == selected.len()
+            && selected.iter().all(|s| ids.contains(s))
+            && u.accepts(&ids, selected)
+    }
+
     pub fn dummy_prompt(kind: PromptDto) -> PromptMsg {
         PromptMsg {
             request_id: "p-1".to_string(),
