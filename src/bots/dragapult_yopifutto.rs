@@ -877,6 +877,17 @@ fn distribute_to_targets(
     if selected.is_empty() {
         return None;
     }
+    // D-a-1/D-a-2「(HP≤60 の2匹 or ex1匹) に6個」: 倒すのに要る数より多く残ったら、残りも同じ対象に
+    // (先頭から 1 匹あたりの上限まで) のせる。6 個すべてをのせない応答はエンジンが不正としてはじく。
+    for (count, _) in counts.iter_mut().zip(&selected) {
+        let add = cap.saturating_sub(*count).min(left);
+        *count += add;
+        left -= add;
+    }
+    if left > 0 {
+        // 上限で計画の対象に置き切れない → 計画は使わず、汎用の配分 (F-a-14) に任せる
+        return None;
+    }
     Some(PromptChoice {
         selected,
         counts,
@@ -3291,6 +3302,54 @@ mod tests {
             .collect();
         assert_eq!(pairs.get(&51), Some(&3), "小ポケ 51 を 3 カウンタで KO");
         assert_eq!(pairs.get(&52), Some(&3), "小ポケ 52 を 3 カウンタで KO");
+    }
+
+    #[test]
+    fn d_a_1_six_counters_all_go_on_the_planned_targets_even_when_fewer_kill_them() {
+        // D-a-1「HP≤60 の2匹 … に6個」: 倒すのに要る数 (30+20 → 3+2 = 5 個) より 6 個のほうが多くても、
+        // 6 個すべてをその 2 匹にのせる (合計が 6 に満たない応答はエンジンが不正としてはじく)。
+        let mut bot = DragapultYopifuttoBot::new(registry_with_ex("opp-ex"));
+        let mut r = rng();
+        let state = d_group_state(
+            4,
+            None,
+            &[(50, "opp-ex", 200), (51, "dummy", 30), (52, "dummy", 20)],
+        );
+        let _ = bot
+            .choose_action(&request_with(state.clone(), boss_legal()), &mut r)
+            .expect("action");
+        let p = prompt_with_state(
+            PromptDto::DistributeDamage {
+                eligible: vec![51, 52, 53],
+                total: 6,
+                per_target_max: None,
+            },
+            state,
+        );
+        let c = bot.choose_prompt(&p, &mut r);
+        let pairs: std::collections::HashMap<u32, u8> = c
+            .selected
+            .iter()
+            .copied()
+            .zip(c.counts.iter().copied())
+            .collect();
+        assert_eq!(
+            c.counts.iter().map(|n| u32::from(*n)).sum::<u32>(),
+            6,
+            "6 個すべてのせる: {pairs:?}"
+        );
+        assert!(
+            pairs.get(&51).copied().unwrap_or(0) >= 3,
+            "51 を倒せる数以上: {pairs:?}"
+        );
+        assert!(
+            pairs.get(&52).copied().unwrap_or(0) >= 2,
+            "52 を倒せる数以上: {pairs:?}"
+        );
+        assert!(
+            !pairs.contains_key(&53),
+            "計画外のポケモンにはのせない: {pairs:?}"
+        );
     }
 
     #[test]
