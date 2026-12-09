@@ -12,8 +12,10 @@
 //!
 //! 1 局の途中で接続が切れた場合は、保持した `session_token` + `from_seq` で**同じ対局へ自動再接続**
 //! する (サーバは欠落 event を `replayed=true`、保留中の request/prompt を `resent=true` で再送)。
-//! またサーバの非 fatal な `illegal_action` / `illegal_choice` には、保証された合法手 /
-//! `RandomPolicy` で**同じ request_id に再応答**して、無応答による時間切れ負け (`FlagFall`) を避ける。
+//! サーバの非 fatal な `illegal_choice` のあとはサーバが同じ prompt を `resent: true` で送り直すので、
+//! その prompt には bot ではなく `RandomPolicy` で答え、同じ不正な選択の繰り返しを避ける。
+//! `illegal_action` はサーバがその場で `end_turn` に差し替えて進むので、再応答しない
+//! (送ると次の問いへの応答と取り違えられる)。
 //! (protocol §3 error / §4 subscribe を参照)
 //!
 //! ## 使い方
@@ -45,7 +47,6 @@ use ptcg_dragapult_bots::bots::{self, BotPolicy};
 use ptcg_dragapult_bots::cards::CardFacts;
 use ptcg_dragapult_bots::deck::DeckList;
 use ptcg_dragapult_bots::transport::{TransportError, WsClient};
-use ptcg_dragapult_bots::wire::action::ActionDto;
 use ptcg_dragapult_bots::wire::event::{EventDto, WirePlayerId};
 use ptcg_dragapult_bots::wire::protocol::{
     ChoiceMsg, ClientMessage, DeckErrorDto, ErrorCode, ErrorMsg, PongMsg, PromptMsg, RequestMsg,
@@ -540,10 +541,9 @@ struct LoopState {
     session_token: String,
     /// 受信済み event の最大 seq。再接続の `from_seq` と `pong.last_seen_seq` に使う。
     last_seq: u64,
-    /// 直近の request / prompt。サーバが非 fatal な illegal_* を返したとき、同じ request_id に
-    /// 合法手で再応答するために保持する。
-    last_request: Option<RequestMsg>,
-    last_prompt: Option<PromptMsg>,
+    /// 直前に `illegal_choice` を受けた prompt の request_id。サーバは同じ prompt を
+    /// `resent: true` で送り直すので、その prompt には bot ではなく `RandomPolicy` で答える。
+    illegal_choice_for: Option<String>,
     /// `--verbose` 指定時のみ受信 event を [event] 行でダンプする。
     verbose: bool,
     /// `subscribed` で確定する自分の手番 / 対戦相手 ID (要約表示・勝敗判定用)。
@@ -753,11 +753,7 @@ fn handle_server_msg(
                     eprintln!("[connect] deck rejected: {line}");
                 }
             }
-            // 非 fatal な illegal_action / illegal_choice はサーバが同じ request_id への
-            // 返答を待っている。無応答だと時間切れ負けするので合法手で再応答する。
-            if !err.fatal {
-                recover_from_error(&err, rng, tx, state, log.as_deref_mut())?;
-            }
+            note_recoverable_error(&err, state, log.as_deref_mut());
         }
         ServerMessage::Event(ev) => {
             // 受信済みの最大 seq を控える (再接続の from_seq / pong に使う)。
@@ -791,39 +787,14 @@ fn handle_server_msg(
                 request_id: req.request_id.clone(),
                 action,
             });
-            // illegal_action 再応答に備えてこの request を控える (新しい request は prompt を無効化)。
-            state.last_request = Some(req);
-            state.last_prompt = None;
+            // 新しい request が来たら、前の prompt の illegal_choice の記録は要らない。
+            state.illegal_choice_for = None;
             if let Some(l) = &mut log {
                 l.raw("send", &resp);
             }
             tx.send(&resp).map_err(|e| format!("send response: {e}"))?;
         }
-        ServerMessage::Prompt(p) => {
-            if let Some(l) = &mut log {
-                l.human(&format_prompt(&p));
-            }
-            let choice = policy.choose_prompt(&p, rng);
-            if let Some(l) = &mut log {
-                l.human(&format!(
-                    "  >> choice: selected={:?} counts={:?} yes={:?} branch={:?}",
-                    choice.selected, choice.counts, choice.yes, choice.branch_index
-                ));
-            }
-            let chc = ClientMessage::Choice(ChoiceMsg {
-                request_id: p.request_id.clone(),
-                selected: choice.selected,
-                counts: choice.counts,
-                yes: choice.yes,
-                branch_index: choice.branch_index,
-            });
-            // illegal_choice 再応答に備えてこの prompt を控える。
-            state.last_prompt = Some(p);
-            if let Some(l) = &mut log {
-                l.raw("send", &chc);
-            }
-            tx.send(&chc).map_err(|e| format!("send choice: {e}"))?;
-        }
+        ServerMessage::Prompt(p) => answer_prompt(&p, policy, rng, tx, state, log)?,
         ServerMessage::Ping(_) => {
             let pong = ClientMessage::Pong(PongMsg {
                 last_seen_seq: state.last_seq,
@@ -837,72 +808,85 @@ fn handle_server_msg(
     Ok(None)
 }
 
-/// 非 fatal な `illegal_action` / `illegal_choice` への再応答。サーバは `related_request_id` への
-/// 返答を待っているので、控えておいた直近 request/prompt に対して**確実に合法な手**で応答し直す。
-/// これをしないと bot が無応答のまま 30 秒で時間切れ負け (`FlagFall`) する (protocol §3 error)。
-/// 元の choose_* を呼び直さない (同じ非合法手を再生産して無限ループになるのを避ける) のが要点。
-fn recover_from_error(
-    err: &ErrorMsg,
+/// `prompt` に応答する (illegal_choice のあと送り直された prompt は `RandomPolicy` で答える)。
+fn answer_prompt(
+    p: &PromptMsg,
+    policy: &mut Box<dyn bots::BotPolicy>,
     rng: &mut ChaCha20Rng,
     tx: &mut WsClient,
-    state: &LoopState,
+    state: &mut LoopState,
     mut log: Option<&mut MatchLogger>,
 ) -> Result<(), String> {
-    let Some(rid) = err.related_request_id.as_deref() else {
-        return Ok(());
+    if let Some(l) = &mut log {
+        l.human(&format_prompt(p));
+    }
+    // illegal_choice のあと送り直された prompt には RandomPolicy で答える
+    // (bot に聞き直すと同じ不正な選択を繰り返しうる)。
+    let fallback = answer_with_random(state, p);
+    if !fallback {
+        state.illegal_choice_for = None;
+    }
+    let choice = if fallback {
+        bots::RandomPolicy.choose_prompt(p, rng)
+    } else {
+        policy.choose_prompt(p, rng)
     };
+    if let Some(l) = &mut log {
+        l.human(&format!(
+            "  >> {}: selected={:?} counts={:?} yes={:?} branch={:?}",
+            if fallback {
+                "recover(illegal_choice)"
+            } else {
+                "choice"
+            },
+            choice.selected,
+            choice.counts,
+            choice.yes,
+            choice.branch_index
+        ));
+    }
+    let chc = ClientMessage::Choice(ChoiceMsg {
+        request_id: p.request_id.clone(),
+        selected: choice.selected,
+        counts: choice.counts,
+        yes: choice.yes,
+        branch_index: choice.branch_index,
+    });
+    if let Some(l) = &mut log {
+        l.raw("send", &chc);
+    }
+    tx.send(&chc).map_err(|e| format!("send choice: {e}"))?;
+    Ok(())
+}
+
+/// 非 fatal なエラーの扱い (サーバ実装に合わせる)。
+///
+/// - `illegal_choice`: サーバは同じ prompt を `resent: true` で送り直して待つ。いまここで応答は送らず、
+///   送り直された prompt に [`answer_with_random`] で `RandomPolicy` を使うよう記録する
+///   (不正な選択が続くとサーバは引き分け (`InternalError`) で終局させる)。
+/// - `illegal_action`: サーバはその場で `end_turn` に差し替えて進む。再応答は送らない
+///   (同じ request_id にもう一度送ると、次の問いへの応答と取り違えられる)。
+fn note_recoverable_error(err: &ErrorMsg, state: &mut LoopState, log: Option<&mut MatchLogger>) {
+    if err.fatal {
+        return;
+    }
     match err.code {
-        ErrorCode::IllegalAction => {
-            // 控えた request と request_id が一致するときだけ、合法手フォールバックで再応答。
-            let Some(req) = state.last_request.as_ref().filter(|r| r.request_id == rid) else {
-                return Ok(());
-            };
-            let action = safe_fallback_action(&req.legal_actions);
-            if let Some(l) = &mut log {
-                l.human(&format!(
-                    "  >> recover(illegal_action): {}",
-                    compact(&action)
-                ));
-            }
-            let resp = ClientMessage::Response(ResponseMsg {
-                request_id: rid.to_string(),
-                action,
-            });
-            if let Some(l) = &mut log {
-                l.raw("send", &resp);
-            }
-            tx.send(&resp)
-                .map_err(|e| format!("send recovery response: {e}"))?;
-        }
         ErrorCode::IllegalChoice => {
-            // prompt は kind ごとに応答形が違うので、全 kind に安全な RandomPolicy に委譲する。
-            let Some(p) = state.last_prompt.as_ref().filter(|p| p.request_id == rid) else {
-                return Ok(());
-            };
-            let choice = bots::RandomPolicy.choose_prompt(p, rng);
-            if let Some(l) = &mut log {
-                l.human(&format!(
-                    "  >> recover(illegal_choice): selected={:?} counts={:?} yes={:?} branch={:?}",
-                    choice.selected, choice.counts, choice.yes, choice.branch_index
-                ));
-            }
-            let chc = ClientMessage::Choice(ChoiceMsg {
-                request_id: rid.to_string(),
-                selected: choice.selected,
-                counts: choice.counts,
-                yes: choice.yes,
-                branch_index: choice.branch_index,
-            });
-            if let Some(l) = &mut log {
-                l.raw("send", &chc);
-            }
-            tx.send(&chc)
-                .map_err(|e| format!("send recovery choice: {e}"))?;
+            state.illegal_choice_for.clone_from(&err.related_request_id);
         }
-        // 他コードは再応答で復帰できない (ログのみ)。fatal は呼び元で除外済み。
+        ErrorCode::IllegalAction => {
+            if let Some(l) = log {
+                l.human("  >> server substituted end_turn for the illegal action");
+            }
+        }
         _ => {}
     }
-    Ok(())
+}
+
+/// この prompt に bot ではなく `RandomPolicy` で答えるか (直前に同じ request_id で
+/// `illegal_choice` を受け、サーバが送り直してきた prompt か)。
+fn answer_with_random(state: &LoopState, p: &PromptMsg) -> bool {
+    state.illegal_choice_for.as_deref() == Some(p.request_id.as_str())
 }
 
 /// `invalid_deck` エラーの `deck_errors` を人間向けの行にする (それ以外のエラーは `None`)。
@@ -949,17 +933,6 @@ fn format_deck_errors(err: &ErrorMsg) -> Option<Vec<String>> {
             })
             .collect(),
     )
-}
-
-/// 必ず合法な手にフォールバックする (illegal_action 再応答用)。最も無害な `EndTurn` があれば
-/// それを、無ければ列挙の先頭を返す (どちらもサーバが `legal_actions` に入れた手なので確実に合法)。
-fn safe_fallback_action(legal: &[ActionDto]) -> ActionDto {
-    legal
-        .iter()
-        .find(|a| matches!(a, ActionDto::EndTurn))
-        .or_else(|| legal.first())
-        .cloned()
-        .unwrap_or(ActionDto::EndTurn)
 }
 
 /// マッチ棋譜を 2 ファイルに残す: `raw.jsonl` (送受信 JSON 全文) と `match.log` (人間可読)。
@@ -1131,49 +1104,58 @@ OPTIONS:
 #[cfg(test)]
 mod tests {
     use super::{
-        fmt_utc, format_deck_errors, format_pokemon, game_end_summary, intent_label, opp_label,
-        parse_args, parse_ws_server, safe_fallback_action, sanitize, ActionDto, Config,
+        answer_with_random, fmt_utc, format_deck_errors, format_pokemon, game_end_summary,
+        intent_label, note_recoverable_error, opp_label, parse_args, parse_ws_server, sanitize,
+        Config, LoopState,
     };
-    use ptcg_dragapult_bots::wire::action::EntityId;
     use ptcg_dragapult_bots::wire::event::WirePlayerId;
+    use ptcg_dragapult_bots::wire::protocol::{
+        ClockSnapshot, PromptDto, PromptMsg, WireClockOwner,
+    };
     use ptcg_dragapult_bots::wire::protocol::{DeckErrorDto, ErrorCode, ErrorMsg};
     use ptcg_dragapult_bots::wire::state::PokemonInPlayDto;
 
+    /// illegal_choice を受けた request_id の prompt (送り直し) だけ RandomPolicy で答える。
+    /// illegal_action では何も記録しない (サーバが end_turn に差し替えて進む)。
     #[test]
-    fn safe_fallback_prefers_end_turn_then_first() {
-        // EndTurn があれば最も無害なのでそれを選ぶ (順序に依らず)。
-        let legal = vec![
-            ActionDto::UseAttack {
-                attack_index: 0,
-                from_bench: None,
+    fn illegal_choice_marks_the_resent_prompt_for_random_answer() {
+        let prompt = |id: &str| PromptMsg {
+            request_id: id.to_string(),
+            parent_request_id: String::new(),
+            resent: true,
+            kind: PromptDto::ChooseTargetPokemon {
+                targets: vec![1, 2],
             },
-            ActionDto::EndTurn,
-        ];
-        assert_eq!(safe_fallback_action(&legal), ActionDto::EndTurn);
-
-        // EndTurn が無ければ列挙の先頭 (確実に合法)。
-        let legal = vec![
-            ActionDto::Concede,
-            ActionDto::UseAttack {
-                attack_index: 1,
-                from_bench: None,
+            min: 2,
+            max: 2,
+            state: None,
+            shuffle_after: false,
+            clock: ClockSnapshot {
+                my_remaining_ms: 0,
+                opp_remaining_ms: 0,
+                running_for: WireClockOwner::Me,
+                my_deadline_unix_ms: None,
             },
-        ];
-        assert_eq!(safe_fallback_action(&legal), ActionDto::Concede);
-
-        // 空でもパニックせず EndTurn を返す (実際にはサーバが空 legal_actions を送らない防御策)。
-        assert_eq!(safe_fallback_action(&[]), ActionDto::EndTurn);
-
-        // entity を伴う手も先頭ならそのまま返る。
-        let legal = vec![ActionDto::DiscardFossil {
-            entity_id: EntityId(7),
-        }];
-        assert_eq!(
-            safe_fallback_action(&legal),
-            ActionDto::DiscardFossil {
-                entity_id: EntityId(7)
-            }
-        );
+        };
+        let err = |code, rid: &str| ErrorMsg {
+            code,
+            message: String::new(),
+            related_request_id: Some(rid.to_string()),
+            fatal: false,
+            deck_errors: None,
+        };
+        let mut state = LoopState::default();
+        note_recoverable_error(&err(ErrorCode::IllegalAction, "r-0001"), &mut state, None);
+        assert!(state.illegal_choice_for.is_none());
+        note_recoverable_error(&err(ErrorCode::IllegalChoice, "p-0002"), &mut state, None);
+        assert!(answer_with_random(&state, &prompt("p-0002")));
+        assert!(!answer_with_random(&state, &prompt("p-0003")));
+        // fatal なエラーは記録しない。
+        let mut state = LoopState::default();
+        let mut fatal = err(ErrorCode::IllegalChoice, "p-0002");
+        fatal.fatal = true;
+        note_recoverable_error(&fatal, &mut state, None);
+        assert!(!answer_with_random(&state, &prompt("p-0002")));
     }
 
     #[test]
