@@ -6,8 +6,10 @@
 //! ## 視点ごとの違い
 //!
 //! - 自分側の `hand` は entity 列 + `card` 名入り
-//! - 相手側の `hand` は `card: null`
+//! - 相手側の `hand` は `card: null` (その視点に公開済みのカードだけ名前入り。公開済みでも、
+//!   見せずに動かされると `card: null` に戻ることがある)
 //! - `deck` はサイズのみ (順序非公開)
+//! - `prizes` はウラなら `card: null`、オモテのサイドとその視点に公開済みのカードは名前入り
 //! - `discard` / `lost_zone` / 場 (`active` / `bench`) / `stadium` は全公開
 
 use serde::{Deserialize, Serialize};
@@ -62,6 +64,10 @@ pub struct PokemonInPlayDto {
     pub energy_attached: Vec<EntityDto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_attached: Option<EntityDto>,
+    /// 2 枚目のどうぐ (ロトムex マルチアダプタ等で「どうぐを2枚までつけられる」とき)。optional 追加
+    /// (2 枚目が無ければキーを出さない。旧サーバは送らない)。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_attached_extra: Option<EntityDto>,
     pub status_conditions: Vec<String>,
     pub abilities_used_this_turn: Vec<u8>,
     pub is_terastallized: bool,

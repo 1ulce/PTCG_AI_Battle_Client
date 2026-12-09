@@ -120,19 +120,11 @@ pub fn random_prompt_choice(p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoic
         | PromptDto::ChooseOneBranch { .. }
         | PromptDto::ChooseOpponentAttack { .. }
         | PromptDto::PickAmountFromEach { .. }
-        | PromptDto::ChooseStatusToRemove { .. } => vec![],
+        | PromptDto::ChooseStatusToRemove { .. }
+        | PromptDto::PrizeHandSwapChoice { .. }
+        | PromptDto::ChoosePrize { .. } => vec![],
         PromptDto::PeekAndReorder { peeked, .. } => peeked.clone(),
         PromptDto::AssignEnergyToTargets { energies, .. } => energies.clone(),
-        PromptDto::PrizeHandSwapChoice {
-            prize_options,
-            hand_options,
-        } => {
-            if prize_options.is_empty() || hand_options.is_empty() {
-                vec![]
-            } else {
-                vec![prize_options[0], hand_options[0]]
-            }
-        }
     };
 
     let yes = if matches!(

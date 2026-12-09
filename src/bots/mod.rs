@@ -396,6 +396,7 @@ pub(crate) mod testutil {
             damage: 0,
             energy_attached: vec![],
             tool_attached: None,
+            tool_attached_extra: None,
             status_conditions: vec![],
             abilities_used_this_turn: vec![],
             is_terastallized: false,

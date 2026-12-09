@@ -180,6 +180,10 @@ pub struct ErrorMsg {
     pub related_request_id: Option<String>,
     #[serde(default)]
     pub fatal: bool,
+    /// デッキ拒否 (`code == InvalidDeck`) 時の機械可読な理由リスト。人間向けの `message` と
+    /// 併存する。それ以外のエラーでは `None` (後方互換: `skip_serializing_if` で JSON に出ない)。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deck_errors: Option<Vec<DeckErrorDto>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -192,6 +196,43 @@ pub enum ErrorCode {
     InvalidSessionToken,
     ProtocolViolation,
     InternalError,
+    /// 持参デッキが検証で拒否された (詳細は [`ErrorMsg::deck_errors`])。
+    InvalidDeck,
+}
+
+/// デッキ拒否理由のワイヤ表現。カードは slug で表す。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DeckErrorDto {
+    /// サーバのカード一覧に存在しない slug。
+    UnknownCard { slug: String },
+    /// 枚数 0 の行 (宣言ミス)。
+    ZeroCount { slug: String },
+    /// 総枚数が規定と一致しない。
+    WrongSize { actual: u32, expected: u8 },
+    /// 同じ名前のカードが合計で上限超過 (基本エネは例外)。名前で数えるので slug 違いの
+    /// 再録は合算される。`count` は合算枚数、`slug` はその名前に該当した最初の slug
+    /// (後方互換の代表値)、`name` はカード名、`slugs` は該当した全 slug (デッキ内の初出順)。
+    /// `name` / `slugs` は optional 追加 (旧サーバは送らない)。
+    DuplicateExceeded {
+        slug: String,
+        count: u8,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        slugs: Vec<String>,
+    },
+    /// ACE SPEC が複数枚。
+    AceSpecConflict { count: u8 },
+    /// かがやくポケモンが合計 2 枚以上 (「デッキに1枚しか入れられない」)。`distinct` は異なる
+    /// かがやくカードの種類数、`count` (合計枚数) は optional 追加 (旧サーバは送らない)。
+    RadiantDistinctExceeded {
+        distinct: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        count: Option<u8>,
+    },
+    /// 許可されないレギュレーションマークのカード。
+    UnsupportedRegulation { slug: String, mark: String },
 }
 
 // ============================================================================
@@ -231,6 +272,10 @@ pub struct SubscribeMsg {
     /// 持参デッキ (BYO)。slug+枚数で registry 非依存。サーバが自分の registry で resolve する。
     #[serde(default)]
     pub decklist: Option<crate::deck::DeckList>,
+    /// 表示用の名前 (web の「進行中の対戦」「直近結果」に出す。空ならサーバが intent から導出)。
+    /// ladder は participant_id を使うので不要。旧クライアントは空 (`#[serde(default)]`)。
+    #[serde(default)]
+    pub display_name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -266,12 +311,55 @@ pub struct ResyncMsg {
 // PromptDto
 // ============================================================================
 
+/// `choose_from_zone` の個数の制約 (「エネルギーを `required` 個選ぶ」)。
+///
+/// 1 枚のエネルギーは 1 個から `option_units[i]` 個までのどれとしても数えられるので、`selected` が
+/// 合法なのは `選んだ枚数 ≤ required ≤ Σ option_units[選んだ候補]` のとき (このとき prompt の
+/// `min`/`max` は合法性の判定に使わない)。`min == max` には「その枚数ならどのカードを選んでも合法」な
+/// 枚数が入るので、`units` を知らないクライアントが従来どおり `min..=max` 枚を選んでも合法になる。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnergyUnitsDto {
+    /// ちょうど何個ぶんを選ぶか。
+    pub required: u32,
+    /// `options[i]` が何個ぶんとしてはたらくか (`options` と同じ長さ・同じ順序)。
+    pub option_units: Vec<u32>,
+}
+
+impl EnergyUnitsDto {
+    /// 候補 `options` (entity_id) から選んだ `selected` が合法か
+    /// (サーバと同じ規則: `選んだ枚数 ≤ required ≤ 個数の合計`)。
+    #[must_use]
+    pub fn accepts(&self, options: &[u32], selected: &[u32]) -> bool {
+        let cards = u32::try_from(selected.len()).unwrap_or(u32::MAX);
+        let total = selected.iter().fold(0u32, |acc, e| {
+            let units = options
+                .iter()
+                .position(|o| o == e)
+                .and_then(|i| self.option_units.get(i).copied())
+                .unwrap_or(1);
+            acc.saturating_add(units)
+        });
+        cards <= self.required && self.required <= total
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PromptDto {
+    /// ゾーン (主に自分の山札) から候補を選ぶ。各候補は `EntityDto { entity_id, card }`。
+    ///
+    /// `units` は「エネルギーを N 個トラッシュする / つけ替える」prompt で、候補に 2 個ぶん以上
+    /// としてはたらくエネルギーがあるときだけ付く ([`EnergyUnitsDto`])。無いときはキー自体が出ない。
+    ///
+    /// `for_pokemon` は「この選択がどのポケモンのためか」(場のポケモンの entity_id)。対象のポケモンを
+    /// 1 匹ずつ順に選ばせる効果 (例: デルタギフト / あふれるねがい) でだけ付く。無いときはキー自体が出ない。
     ChooseFromZone {
         zone: String,
         options: Vec<EntityDto>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        units: Option<EnergyUnitsDto>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        for_pokemon: Option<u32>,
     },
     ChooseTargetPokemon {
         targets: Vec<u32>,
@@ -312,9 +400,16 @@ pub enum PromptDto {
     SelectAbilityOrder {
         entries: Vec<u32>,
     },
+    /// 分岐を 1 つ選ぶ。応答 `branch_index` は出した選択肢の並びの番号 (0..branch_count)。
+    ///
+    /// `original_indices` は、出した選択肢ごとのカードに書かれた分岐の何番目か。トレーナーズ・特性の
+    /// 「どちらかを選ぶ」で何も起きない分岐を出さなかったとき (出した並び ≠ 書かれた並び) だけ付く。
+    /// 無いときはキー自体が出ず、出した並び = 書かれた並び。
     ChooseOneBranch {
         branch_count: u8,
         labels: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        original_indices: Option<Vec<u8>>,
     },
     PeekAndReorder {
         peeked: Vec<u32>,
@@ -328,9 +423,12 @@ pub enum PromptDto {
         attack_count: u8,
         labels: Vec<String>,
     },
+    /// おじゃまロボの「のぞむなら、選んだカードを相手に入れ替えさせる」。相手のサイド `prize`
+    /// (オモテにした) と相手の手札 `hand` (自分に見せた) は効果が無作為に選び終えている。
+    /// 応答: yes = 入れ替えるか (`selected` は空)。
     PrizeHandSwapChoice {
-        prize_options: Vec<u32>,
-        hand_options: Vec<u32>,
+        prize: u32,
+        hand: u32,
     },
     PickAmountFromEach {
         /// (source_entity, source の現在のカウンタ最大数)
@@ -344,9 +442,21 @@ pub enum PromptDto {
         /// 候補 status の名前
         statuses: Vec<String>,
     },
+    /// 複数候補ポケからワザを 1 つ選んで借用。
+    /// 応答: selected[0] = 選んだ pokemon entity / branch_index = その pokemon の
+    /// attacks 内 index。`min: 0` (「のぞむなら」) のときは `selected` を空にして選ばないこともできる。
     PickAttackToCopy {
         /// (pokemon entity_id, ワザ名一覧) のペア群
         candidates: Vec<(u32, Vec<String>)>,
+    },
+    /// サイドを 1 枚とるときに、どれをとるかを選ぶ (とるサイドにオモテのカードがあるときだけ来る)。
+    /// `face_up` はオモテのサイド (両者に公開済み、`card` 付き)、`face_down` はウラのサイドの枚数
+    /// (ウラどうしは区別しないので entity_id は来ない)。
+    /// 応答: `selected` にオモテのサイド 1 枚の entity_id を入れるとそれをとる。`selected` を空にすると
+    /// ウラのサイドを 1 枚とる (`face_down > 0` のときだけ。そのとき `min` は 0)。`max` は 1。
+    ChoosePrize {
+        face_up: Vec<EntityDto>,
+        face_down: u8,
     },
 }
 
@@ -414,11 +524,28 @@ mod tests {
                     card: None,
                 },
             ],
+            units: None,
+            for_pokemon: None,
         };
         let json = serde_json::to_value(&p).unwrap();
         assert_eq!(json["kind"], "choose_from_zone");
         assert_eq!(json["options"][0]["entity_id"], 1);
         assert_eq!(json["options"][0]["card"], "budew");
+    }
+
+    /// `EnergyUnitsDto::accepts` はサーバと同じ規則 (枚数 ≤ required ≤ 個数の合計)。
+    #[test]
+    fn energy_units_dto_accepts_matches_server_rule() {
+        let u = EnergyUnitsDto {
+            required: 2,
+            option_units: vec![3, 1, 1],
+        };
+        let opts = [10, 11, 12];
+        assert!(u.accepts(&opts, &[10]), "3 個ぶん 1 枚で 2 個");
+        assert!(u.accepts(&opts, &[11, 12]), "基本 2 枚で 2 個");
+        assert!(u.accepts(&opts, &[10, 11]));
+        assert!(!u.accepts(&opts, &[11]), "不足");
+        assert!(!u.accepts(&opts, &[10, 11, 12]), "払いすぎ");
     }
 
     #[test]
@@ -438,8 +565,10 @@ mod tests {
             message: "bad".to_string(),
             related_request_id: Some("r-1".to_string()),
             fatal: false,
+            deck_errors: None,
         };
         let json = serde_json::to_value(&e).unwrap();
         assert_eq!(json["code"], "illegal_action");
+        assert!(json.get("deck_errors").is_none());
     }
 }

@@ -587,6 +587,7 @@ fn run_one_game(
         room: sub.room.to_string(),
         vs_bot: sub.vs_bot.to_string(),
         decklist: sub.decklist.cloned(),
+        display_name: String::new(),
     });
     if let Some(l) = &mut log {
         l.raw("send", &subscribe);
@@ -1073,11 +1074,23 @@ mod tests {
     #[test]
     fn safe_fallback_prefers_end_turn_then_first() {
         // EndTurn があれば最も無害なのでそれを選ぶ (順序に依らず)。
-        let legal = vec![ActionDto::UseAttack { attack_index: 0 }, ActionDto::EndTurn];
+        let legal = vec![
+            ActionDto::UseAttack {
+                attack_index: 0,
+                from_bench: None,
+            },
+            ActionDto::EndTurn,
+        ];
         assert_eq!(safe_fallback_action(&legal), ActionDto::EndTurn);
 
         // EndTurn が無ければ列挙の先頭 (確実に合法)。
-        let legal = vec![ActionDto::Concede, ActionDto::UseAttack { attack_index: 1 }];
+        let legal = vec![
+            ActionDto::Concede,
+            ActionDto::UseAttack {
+                attack_index: 1,
+                from_bench: None,
+            },
+        ];
         assert_eq!(safe_fallback_action(&legal), ActionDto::Concede);
 
         // 空でもパニックせず EndTurn を返す (実際にはサーバが空 legal_actions を送らない防御策)。
@@ -1186,6 +1199,7 @@ mod tests {
             damage: 60,
             energy_attached: vec![],
             tool_attached: None,
+            tool_attached_extra: None,
             status_conditions: vec!["burned".to_string()],
             abilities_used_this_turn: vec![],
             is_terastallized: false,

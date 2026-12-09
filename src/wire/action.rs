@@ -42,8 +42,15 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         energy_to_discard: Vec<EntityId>,
     },
-    /// アクティブポケモンのワザを使う (使うと番終了)
-    UseAttack { attack_index: u8 },
+    /// アクティブポケモンのワザを使う (使うと番終了)。`from_bench` が無ければバトルポケモンの
+    /// ワザ (自分のカード → 進化前 → どうぐのワザ) の `attack_index` 番目、あれば「自分のベンチ
+    /// ポケモンが持つワザを、すべて使える」(ミュウex きおくのらせん) で使う、そのベンチポケモン
+    /// (entity) のカードに書かれたワザの `attack_index` 番目。
+    UseAttack {
+        attack_index: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from_bench: Option<EntityId>,
+    },
     /// 明示的に番終了
     EndTurn,
     /// 場の化石を自分の番中に任意トラッシュ
@@ -79,10 +86,23 @@ mod tests {
 
     #[test]
     fn action_use_attack_serializes() {
-        let a = Action::UseAttack { attack_index: 1 };
+        let a = Action::UseAttack {
+            attack_index: 1,
+            from_bench: None,
+        };
         let json = serde_json::to_value(&a).unwrap();
         assert_eq!(json["id"], "use_attack");
         assert_eq!(json["attack_index"], 1);
+        // from_bench は None なら skip。
+        assert!(json.get("from_bench").is_none());
+        let a = Action::UseAttack {
+            attack_index: 0,
+            from_bench: Some(EntityId(214)),
+        };
+        assert_eq!(
+            serde_json::to_string(&a).unwrap(),
+            r#"{"id":"use_attack","attack_index":0,"from_bench":214}"#
+        );
     }
 
     #[test]
@@ -123,7 +143,14 @@ mod tests {
         for a in [
             Action::EndTurn,
             Action::Concede,
-            Action::UseAttack { attack_index: 0 },
+            Action::UseAttack {
+                attack_index: 0,
+                from_bench: None,
+            },
+            Action::UseAttack {
+                attack_index: 1,
+                from_bench: Some(EntityId(3)),
+            },
             Action::PlayCard {
                 entity_id: EntityId(7),
                 target: Some(ActionTarget::OwnActive),

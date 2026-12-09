@@ -126,7 +126,10 @@ fn serializes_client_response_use_attack() {
     use ptcg_dragapult_bots::wire::protocol::ResponseMsg;
     let msg = ClientMessage::Response(ResponseMsg {
         request_id: "r-1".to_string(),
-        action: Action::UseAttack { attack_index: 1 },
+        action: Action::UseAttack {
+            attack_index: 1,
+            from_bench: None,
+        },
     });
     let v = serde_json::to_value(&msg).unwrap();
     assert_eq!(v["type"], "response");

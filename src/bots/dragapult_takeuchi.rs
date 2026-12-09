@@ -325,9 +325,9 @@ impl DragapultTakeuchiBot {
             };
             if legal
                 .iter()
-                .any(|a| matches!(a, ActionDto::UseAttack { attack_index } if *attack_index == idx))
+                .any(|a| matches!(a, ActionDto::UseAttack { attack_index, from_bench: None } if *attack_index == idx))
             {
-                return Some(ActionDto::UseAttack { attack_index: idx });
+                return Some(ActionDto::UseAttack { attack_index: idx, from_bench: None });
             }
         }
         None
@@ -2352,6 +2352,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "my_deck".into(),
                 options: opts,
+                units: None,
+                for_pokemon: None,
             },
             state,
         );
@@ -2593,6 +2595,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "my_deck".into(),
                 options: opts,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", me),
         );
@@ -3020,6 +3024,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".into(),
                 options: opts_deck.clone(),
+                units: None,
+                for_pokemon: None,
             },
             state.clone(),
         );
@@ -3049,6 +3055,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".into(),
                 options: opts_hand,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", me2),
         );
@@ -3078,6 +3086,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "in_play".into(),
                 options: opts_mon,
+                units: None,
+                for_pokemon: None,
             },
             state,
         );
@@ -3311,6 +3321,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".into(),
                 options: opts,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", crate::bots::testutil::empty_player()),
         );

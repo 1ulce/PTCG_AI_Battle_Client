@@ -76,10 +76,18 @@ pub enum EventDto {
         energy: u32,
         to: u32,
     },
+    AttachTool {
+        player: WirePlayerId,
+        tool: u32,
+        to: u32,
+    },
     Evolve {
         player: WirePlayerId,
         from: u32,
         to: u32,
+        /// 進化の出どころ。後方互換のため optional (旧サーバは送らない)。
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        origin: Option<EvolveOrigin>,
     },
     RetreatPokemon {
         player: WirePlayerId,
@@ -95,10 +103,23 @@ pub enum EventDto {
         player: WirePlayerId,
         entity: u32,
         attack_index: u8,
+        /// きおくのらせん (ミュウex) でベンチポケモンのワザを使ったとき、そのベンチポケモンの entity
+        /// (`attack_index` はそのカードのワザの番号)。それ以外は無し (キーなし、後方互換)。
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from_bench: Option<u32>,
     },
     ApplyDamage {
         target: u32,
         amount: u16,
+    },
+    Healed {
+        entity: u32,
+        amount: u16,
+    },
+    DamageCounterMoved {
+        source: u32,
+        target: u32,
+        count: u8,
     },
     KnockOut {
         entity: u32,
@@ -119,7 +140,7 @@ pub enum EventDto {
         purpose: String,
         result: String,
     },
-    /// engine-core 内部 op の粗粒度通知 (デバッグ用)。
+    /// エンジン内部の粗粒度通知 (デバッグ用)。`name` は今後も増えるので、知らない名前は読み飛ばす。
     Internal {
         name: String,
     },
@@ -132,6 +153,18 @@ pub enum EventDto {
 pub enum WirePlayerId {
     P1,
     P2,
+}
+
+/// 進化の出どころ (`evolve.origin`)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvolveOrigin {
+    /// 自分の番にプレイヤーが手札から出して進化させた (能動アクション)。
+    HandAction,
+    /// 効果で手札のカードをのせて進化させた (ふしぎなアメ等)。
+    HandEffect,
+    /// 効果で山札のカードをのせて進化させた。
+    DeckEffect,
 }
 
 #[cfg(test)]

@@ -327,9 +327,9 @@ impl DragapultYopifuttoBot {
             };
             if legal
                 .iter()
-                .any(|a| matches!(a, ActionDto::UseAttack { attack_index } if *attack_index == idx))
+                .any(|a| matches!(a, ActionDto::UseAttack { attack_index, from_bench: None } if *attack_index == idx))
             {
-                return Some(ActionDto::UseAttack { attack_index: idx });
+                return Some(ActionDto::UseAttack { attack_index: idx, from_bench: None });
             }
         }
         None
@@ -1780,6 +1780,8 @@ mod tests {
         let mut p = dummy_prompt(PromptDto::ChooseFromZone {
             zone: "deck".to_string(),
             options,
+            units: None,
+            for_pokemon: None,
         });
         p.min = 0;
         p.max = 2;
@@ -1827,6 +1829,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".to_string(),
                 options,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", me),
         );
@@ -1863,6 +1867,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".to_string(),
                 options,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", me),
         );
@@ -2200,7 +2206,13 @@ mod tests {
         let mut me = crate::bots::testutil::empty_player();
         me.active = Some(in_play(1, "dragapult-ex"));
         let state = state_with("me", me);
-        let legal = vec![ActionDto::UseAttack { attack_index: 0 }, ActionDto::EndTurn];
+        let legal = vec![
+            ActionDto::UseAttack {
+                attack_index: 0,
+                from_bench: None,
+            },
+            ActionDto::EndTurn,
+        ];
         assert!(bot.find_attack(&state, &legal).is_none());
     }
 
@@ -2368,6 +2380,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".to_string(),
                 options,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", crate::bots::testutil::empty_player()),
         );
@@ -2529,6 +2543,8 @@ mod tests {
             PromptDto::ChooseFromZone {
                 zone: "deck".to_string(),
                 options,
+                units: None,
+                for_pokemon: None,
             },
             state_with("me", crate::bots::testutil::empty_player()),
         );
