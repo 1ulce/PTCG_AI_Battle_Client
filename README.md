@@ -56,6 +56,15 @@ cargo build --release
 
 ---
 
+## Get notified of server updates
+
+Changes to the arena (protocol, rules, cards) are announced as **GitHub Releases of this repository**, together with the client
+update that follows them. To get an email / GitHub notification, open this repository and choose **Watch → Custom → Releases**.
+The same announcements are also posted at <https://arena.ptcgtools.com/news>.
+
+The client warns at connect time when the server's `protocol_version` has a different major version from the client — update the
+client when you see it.
+
 ## Using the battle server
 
 The `connect` binary acts as a WebSocket client to the remote battle server.
