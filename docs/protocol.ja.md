@@ -14,7 +14,10 @@ bot を書くために必要な「サーバと交わす JSON の形」を、**�
 
 ## 1. 接続
 
-- WebSocket: `ws://HOST:PORT/ai-battle/v1/connect`
+- WebSocket: `wss://HOST/ai-battle/v1/connect` (TLS) または `ws://HOST:PORT/ai-battle/v1/connect` (平文)。
+  公開アリーナは **`wss://arena.ptcgtools.com/ai-battle/v1/connect`** です (TLS はサーバの前段の
+  リバースプロキシが終端し、平文のポートは一般には開いていない)。自分で動かすサーバは平文の
+  `ws://HOST:PORT` で待ち受けます。
 - **1 WebSocket テキストフレーム = 1 JSON オブジェクト**。
 - WebSocket サブプロトコルヘッダ (`Sec-WebSocket-Protocol`) は**送らない** (サーバは negotiate しない)。
 - フレームレベルの ping/pong は WebSocket ライブラリが自動応答 (アプリ層の `ping`/`pong` とは別物)。
@@ -38,6 +41,7 @@ bot を書くために必要な「サーバと交わす JSON の形」を、**�
 | AI → SV | `choice` | `prompt` への応答 |
 | SV → AI | `ping` | 死活確認 |
 | AI → SV | `pong` | 死活応答 |
+| AI → SV | `resync` | wire の型には定義がある (`missing_from`, `missing_to`) が、いまのサーバは何もしない。取りこぼした event は `subscribe` + `from_seq` の再接続で取り直す |
 | SV → AI | `error` | エラー通知 |
 
 bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_end) / `ping`** の 4 つです。
@@ -125,7 +129,8 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 | キー | 型 | 説明 |
 |---|---|---|
 | `request_id` | string | この prompt の ID (`choice` で参照) |
-| `parent_request_id` | string | 起因となった request の ID |
+| `parent_request_id` | string | 起因となった request の ID (アクションの外の prompt、例えばポケモンチェック中のものは空) |
+| `resent` | bool | 再接続や `illegal_choice` のあとに送り直された prompt なら `true` |
 | `kind` | string | プロンプト種別 ([§7](#7-プロンプト-promptdto-と-応答)) |
 | `min`, `max` | uint | 選ぶ個数の下限・上限 |
 | `state` | object? | その時点のマスク盤面 (省略されることがある) |
@@ -134,6 +139,10 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 
 `kind` ごとのフィールドと応答方法は [§7](#7-プロンプト-promptdto-と-応答) を参照。
 → [`choice`](#choice-ai--sv) で答える。
+
+prompt は自分の `response` の直後に来るとは限りません。**アクションの外**で、相手の番にも来るものが
+あります: 番の終わり・ポケモンチェックでの効果の順番、ワザのダメージを受けたときにはたらく効果、
+ベンチの上限が下がったときのベンチポケモンのトラッシュ、とるサイドの選択など。答え方は同じです。
 
 ### `event` — 局面変化通知
 
@@ -171,8 +180,10 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 
 - `winner`: `"p1"` \| `"p2"`。引き分けなら省略 (キーなし)。
 - `reason`: **自由文字列** (PascalCase)。現状サーバが出す値は `PrizeTaken` / `DeckOut` /
-  `NoBenchOnKo` / `FlagFall` (時間切れ負け) / `Concession`。**開いた集合**として扱い、未知の値で
-  ハードに失敗しないこと (どの文字列でも対局は終了している)。
+  `NoBenchOnKo` / `FlagFall` (時間切れ負け) / `Concession` / `InternalError`。**開いた集合**として扱い、
+  未知の値でハードに失敗しないこと (どの文字列でも対局は終了している)。
+- 効果の解決中にサーバの内部エラーが起きたときや、bot が同じ prompt に不正な `choice` を送り続けた
+  ときは、接続を黙って切らずに**引き分け** (`winner` なし、`reason: "InternalError"`) で終わります。
 - `game_end` 受信後、サーバは追加 event を送りません。接続を閉じてよい。
 
 ### `ping`
@@ -199,9 +210,41 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 | `invalid_session_token` | session_token 不一致 |
 | `protocol_violation` | 必須フィールド欠落・型違反 |
 | `internal_error` | サーバ内部エラー (試合中断) |
+| `invalid_deck` | `subscribe.decklist` の持参デッキが検証で拒否された (詳細は `deck_errors`) |
 
 `fatal: true` のときは接続が切断されます。`illegal_action` / `illegal_choice` は `fatal: false` で、
-**同じ request_id の応答を再度待ち**ます。
+対戦は続きます:
+
+- `illegal_action`: サーバはその request を **`end_turn` に差し替えて**先へ進みます。同じ `request_id`
+  にもう一度 `response` を送らないこと (次の問いへの応答と取り違えられる)。`legal_actions` の要素を
+  そのまま返していれば起きません。
+- `illegal_choice`: サーバは**同じ prompt を送り直し** (`resent: true`)、正しい `choice` を待ちます。
+  不正な選択が続く (64 回連続) と引き分け (`InternalError`) で終局します。
+
+**`invalid_deck`** には、機械可読な理由のリスト `deck_errors` が付きます (カードは slug)。各要素は
+`kind` で種類を表します:
+
+| `kind` | フィールド | 意味 |
+|---|---|---|
+| `unknown_card` | `slug` | サーバが知らない slug |
+| `zero_count` | `slug` | 枚数 0 の行 |
+| `wrong_size` | `actual`, `expected` | 合計枚数が規定 (60) と違う |
+| `duplicate_exceeded` | `slug`, `count`, `name`?, `slugs`? | **同じ名前**のカードが多すぎる (slug 違いの再録は合算。基本エネルギーは対象外)。`count` = 合計枚数、`slug` = 該当した最初の slug、`name` = カード名、`slugs` = 該当した全 slug |
+| `ace_spec_conflict` | `count` | ACE SPEC が 2 枚以上 |
+| `radiant_distinct_exceeded` | `distinct`, `count`? | かがやくポケモンが合計 2 枚以上。`distinct` = 異なるかがやくカードの種類数、`count` = 合計枚数 |
+| `unsupported_regulation` | `slug`, `mark` | 使えないレギュレーションマークのカード |
+
+`?` のキーは無いことがあります (古いサーバは送らない)。
+
+```json
+{ "type": "error", "code": "invalid_deck", "message": "deck rejected: ...", "fatal": true,
+  "deck_errors": [
+    { "kind": "wrong_size", "actual": 59, "expected": 60 },
+    { "kind": "duplicate_exceeded", "slug": "ultra-ball", "count": 5,
+      "name": "ハイパーボール", "slugs": ["ultra-ball"] } ] }
+```
+
+ほかのエラーコードでは `deck_errors` は付きません。
 
 ---
 
@@ -222,7 +265,8 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
   "bucket": "",
   "room": "myroom",
   "vs_bot": "",
-  "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] }
+  "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] },
+  "display_name": "my-bot"
 }
 ```
 
@@ -234,7 +278,8 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 | `participant_id` / `auth_token` / `bucket` | string | ladder intent 用 (それ以外は空) |
 | `room` | string | 同じ room の 2 接続を確実にペア |
 | `vs_bot` | string | サーバ内蔵 bot 名を相手に指名 (空=なし) |
-| `decklist` | object? | 持参デッキ。`{name?, cards:[{slug, count}]}`。サーバが resolve・検証する |
+| `decklist` | object? | 持参デッキ。`{name?, cards:[{slug, count}]}`。サーバが resolve・検証する (拒否 → `invalid_deck`) |
+| `display_name` | string | アリーナの web ページ (進行中・直近の対戦) に出す名前。任意で、空ならサーバが決める (`"guest"`)。ladder では使わない (`participant_id` が出る)。同梱の `connect` は `--name` を送り、省略時は `--bot` の名前 |
 
 intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_bot` → vs-bot /
 `participant_id` → ladder / `room` → ルーム / **それ以外 (intent 無指定) → 拒否**
@@ -252,14 +297,13 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 ### `choice` (AI → SV)
 
 ```json
-{ "type": "choice", "request_id": "p-0050-1",
-  "selected": [77], "counts": [], "yes": null, "branch_index": null }
+{ "type": "choice", "request_id": "p-0050-1", "selected": [77] }
 ```
 
 | キー | 型 | 説明 |
 |---|---|---|
-| `selected` | `[uint]` | 選んだ entity_id 等のリスト。`[min, max]` 範囲内 |
-| `counts` | `[uint]`? | 個数・配分 (空なら省略可) |
+| `selected` | `[uint]` | 選んだ entity_id 等のリスト。`[min, max]` 範囲内 (必須。`[]` でもよい) |
+| `counts` | `[uint]`? | 個数・配分 (空なら省略) |
 | `yes` | bool? | yes/no・先攻後攻 (不要なら省略) |
 | `branch_index` | uint? | 分岐選択の index (不要なら省略) |
 
@@ -290,9 +334,11 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 }
 ```
 
-- `phase`: **文字列** (開いた集合)。現状サーバが出す値は `"setup"` / `"draw"` / `"main"` /
-  `"between_turns"` / `"ended"`。未知の値は無視 (または既定扱い) して将来の追加で壊れないように
-  すること — 収録 bot は `phase` で分岐しない。
+- `phase`: **文字列** (開いた集合)。現状サーバが出す値は `"turn_start"` / `"draw"` / `"main"` /
+  `"end_of_turn"` / `"between_turns"` / `"turn_end"`。`"end_of_turn"` は番の終わり (ポケモンチェックの前)
+  の段階で、このとき番を行っているプレイヤーにアクションの外の prompt (`select_ability_order` /
+  `choose_yes_no` / `choose_from_zone` 等) が来ることがあります。未知の値は無視 (または既定扱い) して
+  将来の追加で壊れないようにすること — 収録 bot は `phase` で分岐しない。
 - `active_player`: `"me"` / `"opp"`。
 - `stadium`: 場のスタジアム (無ければキーなし)。
 
@@ -318,10 +364,10 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 |---|---|---|
 | `active` | PokemonInPlay? | バトル場 (居なければキーなし) |
 | `bench` | array | ベンチ 0〜5 体 |
-| `hand` | `[EntityDto]` | 手札。**自分は `card` 入り、相手は `card` なし (null)** |
+| `hand` | `[EntityDto]` | 手札。**自分は `card` 入り、相手は `card` なし (null)**。ただし自分に公開されたカードは `card` 入り。公開済みでも、相手が見せずに手札から選んで動かした等で `null` に戻ることがある (ずっと見えるとは仮定しない) |
 | `deck_size` | uint | 山札の枚数 (中身・順序は非公開) |
 | `discard` / `lost_zone` | `[EntityDto]` | 全公開 |
-| `prizes` | `[EntityDto]` | サイド。**枚数だけ意味があり `card` は基本 null** |
+| `prizes` | `[EntityDto]` | サイド。ウラのサイドは `card` なし (null)。**オモテのサイド** (カードの効果でオモテにしたもの) と自分に公開されたサイドは `card` 入り |
 | `*_this_turn` | bool | この番にエネ手張り / サポート使用済みか |
 | `had_ko_last_turn` | bool | 前の相手の番に自分のポケモンが KO されたか |
 
@@ -345,6 +391,7 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
   "damage": 60,
   "energy_attached": [ { "entity_id": 77, "card": "fire-energy" } ],
   "tool_attached": { "entity_id": 150, "card": "..." },
+  "tool_attached_extra": { "entity_id": 151, "card": "..." },
   "status_conditions": ["burned", "asleep"],
   "abilities_used_this_turn": [0],
   "is_terastallized": false,
@@ -356,11 +403,12 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 |---|---|---|
 | `stage` | string | `"basic"` / `"stage_1"` / `"stage_2"` 等 |
 | `evolution_stack` | `[uint]` | 進化元の entity_id |
-| `hp_max` / `damage` | uint | 最大 HP / 乗っているダメージ (ダメカン×10) |
+| `hp_max` / `damage` | uint | 場での最大 HP (どうぐ・特性・スタジアムによる増減込み) / 乗っているダメージ (ダメカン×10) |
 | `energy_attached` | `[EntityDto]` | 付いているエネルギー |
 | `tool_attached` | EntityDto? | 付いているどうぐ (無ければキーなし) |
+| `tool_attached_extra` | EntityDto? | 2 枚目のどうぐ (どうぐを 2 枚までつけられるポケモン。無ければキーなし) |
 | `status_conditions` | `[string]` | `poisoned`/`burned`/`asleep`/`paralyzed`/`confused` ([§10](#10-状態異常)) |
-| `abilities_used_this_turn` | `[uint]` | この番に使った特性の index |
+| `abilities_used_this_turn` | `[uint]` | いまの一番上のカードの特性のうち、この番に使ったものの index。サーバは使った特性を名前で覚えているので、一番上のカードが入れ替わると同じ名前の特性だけが使用済みになる |
 | `turn_in_play` | uint | この個体が場に出てからの番数 (召喚酔い判定等) |
 
 ---
@@ -376,7 +424,7 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `use_in_hand_ability` | `entity_id`, `ability_index` | 手札のカードの起動特性 |
 | `use_stadium_effect` | `stadium_entity_id` | 起動型スタジアム |
 | `retreat` | `to_bench_index`, `energy_to_discard`? | にげる (ベンチ N と入替、捨てるエネ entity_id 列) |
-| `use_attack` | `attack_index` | バトル場のワザ (エネ条件はサーバ確認済み) |
+| `use_attack` | `attack_index`, `from_bench`? | バトル場のワザ (エネ条件はサーバ確認済み)。下記 |
 | `end_turn` | — | 番を終える |
 | `discard_fossil` | `entity_id` | 場の化石を任意トラッシュ |
 | `concede` | — | 投了 |
@@ -391,8 +439,22 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 
 例: `{ "id": "play_card", "entity_id": 30, "target": { "kind": "opp_active" } }`
 
+**`use_attack` がどのワザか**は `attack_index` と `from_bench` の組で決まります:
+
+- `from_bench` なし (キーなし): バトルポケモンが使えるワザの並び = **カードに書かれたワザ → 進化前の
+  ワザ (効果で使えるとき) → ついているどうぐのワザ** の `attack_index` 番目。カードに書かれたワザだけなら、
+  カードのワザの番号と同じ。
+- `from_bench` あり (自分のベンチポケモンの entity_id): ミュウex「きおくのらせん」のような「自分の
+  ベンチポケモンが持つワザを、すべて使える」効果で、バトルポケモンが使うそのベンチポケモンのワザ。
+  `attack_index` は**そのベンチポケモンのカードに書かれたワザの番号**。
+
+```json
+{ "id": "use_attack", "attack_index": 0, "from_bench": 214 }
+```
+
 > **選ぶだけでよい。** `response` では `legal_actions` の要素をそのまま返せば、フィールドを
-> 自前で組み立てる必要はありません。
+> 自前で組み立てる必要はありません。サーバは `legal_actions` と**完全一致**で照合するので、キーを
+> 落とさないこと (`from_bench` を捨てるクライアントは別の手を送ってしまう)。
 
 ---
 
@@ -402,8 +464,8 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 
 | `kind` | prompt のフィールド | `choice` で埋める |
 |---|---|---|
-| `choose_from_zone` | `zone`, `options:[EntityDto]` | `selected` = 選ぶ entity_id ([min,max] 個) |
-| `choose_target_pokemon` | `targets:[uint]` | `selected` = `[1 体]` |
+| `choose_from_zone` | `zone`, `options:[EntityDto]`, `units`?, `for_pokemon`? | `selected` = 選ぶ entity_id ([min,max] 個)。`units` があるときは下記「エネルギーを個数で選ぶ」 |
+| `choose_target_pokemon` | `targets:[uint]` | `selected` = `targets` から `min`〜`max` 体 (多くは 1 体。複数のこともある、下記) |
 | `choose_initial_active` | `eligible:[uint]` | `selected` = `[1 体]` (最初のバトル場) |
 | `place_initial_bench` | `eligible:[uint]`, `bench_max` | `selected` = ベンチに置く subset |
 | `replace_active_after_ko` | `bench_options:[uint]` | `selected` = `[1 体]` (KO 後の繰り出し) |
@@ -412,19 +474,55 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `discard_from_attached` | `eligible:[uint]`, `kind_filter` | `selected` = 剥がす entity |
 | `reorder_cards` | `cards:[uint]`, `destination` | `selected` = 並べ替えた順 |
 | `peek_and_reorder` | `peeked:[uint]`, `destination` | `selected` = 並べ替えた順 |
-| `select_ability_order` | `entries:[uint]` | `selected` = 解決順 |
+| `select_ability_order` | `entries:[uint]` | `selected` = 解決順 (`entries` の並べ替え) |
 | `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = エネ subset、`counts[i]` = `pokemon_eligible` の index |
 | `pick_amount_from_each` | `sources:[[uint,uint]]`, `dest` | `counts[i]` = `sources[i]` から取る数 |
 | `choose_yes_no` | `prompt_text` | `yes` = true/false |
 | `choose_first_or_second` | (なし) | `yes` = true (自分が先攻) / false |
-| `choose_one_branch` | `branch_count`, `labels:[string]` | `branch_index` = 0..branch_count |
+| `choose_one_branch` | `branch_count`, `labels:[string]`, `original_indices`?`:[uint]` | `branch_index` = 0..branch_count (送られてきた並びの番号)。下記 |
 | `choose_opponent_attack` | `attack_count`, `labels:[string]` | `branch_index` = 0..attack_count |
 | `choose_status_to_remove` | `target`, `statuses:[string]` | `branch_index` = `statuses` の index |
-| `pick_attack_to_copy` | `candidates:[[uint,[string]]]` | `selected` = `[ポケモン]`、`branch_index` = そのワザの index |
-| `prize_hand_swap_choice` | `prize_options:[uint]`, `hand_options:[uint]` | `selected` = `[prize, hand]`、`yes` = 入替するか |
+| `pick_attack_to_copy` | `candidates:[[uint,[string]]]` | `selected` = `[ポケモン]`、`branch_index` = そのワザの index。`min` が 0 (「のぞむなら」) のときは `selected: []` で選ばないこともできる。候補が 1 つでも尋ねる |
+| `prize_hand_swap_choice` | `prize:uint`, `hand:uint` | `yes` = 入れ替えるか (`selected` は `[]`)。相手のサイド 1 枚 (オモテにした) と相手の手札 1 枚 (自分に見せた) は効果がすでに選んでいる |
+| `choose_prize` | `face_up:[EntityDto]`, `face_down:uint` | `selected` = `[オモテのサイドの entity_id]` でそれをとる / `[]` でウラのサイドを 1 枚とる (`face_down > 0` のときだけ。そのとき `min` は 0)。`max` は 1 |
 
 > 迷ったら `random` bot の実装 ([`src/bots/random.rs`](../src/bots/random.rs)) が全 kind の無難な応答例です。
 > 該当しないフィールドは省略 (`counts: []` / `yes: null` / `branch_index: null`) で構いません。
+
+**複数を選ぶ `choose_target_pokemon`**: `min`/`max` が 2 以上のことがあります。例えばベンチの上限が
+下がったとき (上限を増やしていたスタジアムがなくなった等) は、`targets` = 自分のベンチポケモン全員、
+`min = max = 上限を超えた数` で来て、選んだポケモンはついているカードごとトラッシュされます (きぜつでは
+ない)。番を行っていない側にも、番の外にも来ます。選び方が 1 通りしかないとき (`min = max = 候補の数`)
+はサーバは尋ねず、全員を選んだことにして進みます。
+
+**エネルギーを個数で選ぶ (`choose_from_zone.units`)**: 「エネルギーを N 個選び、トラッシュする /
+つけ替える」で、候補に 2 個ぶん以上としてはたらくエネルギーがあるときだけ、
+`units: { "required": N, "option_units": [...] }` が付きます (`option_units[i]` = `options[i]` が何個ぶんか)。
+1 枚は 1 個から自身の個数までのどれとしても数えられるので、合法な `selected` は
+**`選んだ枚数 ≤ required ≤ 選んだカードの option_units の合計`** (重複なし・`options` の中から)。
+この判定に `min`/`max` は使われませんが、`min == max` には必ず合法になる枚数が入るので、`units` を
+読まずに従来どおり `min..=max` 枚を選んでも正しい応答になります。`units` が無いときはキー自体がありません。
+
+```json
+{ "type": "prompt", "kind": "choose_from_zone", "zone": "deck",
+  "options": [ { "entity_id": 210, "card": "ignition-energy" }, { "entity_id": 211, "card": "fire-energy" } ],
+  "units": { "required": 2, "option_units": [3, 1] }, "min": 2, "max": 2, "...": "..." }
+```
+
+この例では `[210]` と `[210, 211]` が合法、`[211]` は足りない。
+
+**`choose_from_zone.for_pokemon`** は、この選択がどの場のポケモンのためかを表す entity_id です。
+「山札からカードを 1 枚ずつ、自分のポケモンにつける」ような効果で、つける先のポケモンごとに 1 回ずつ
+prompt が来て、選んだカードは `for_pokemon` のポケモンにつきます。応答はふだんと同じ。それ以外では付きません。
+
+**`choose_one_branch`**: トレーナーズ・特性の「どちらかを選ぶ」では、実行しても何も起きない分岐は
+出しません (`labels` も同じように絞る)。ワザの効果では全分岐を出します。`branch_index` は常に送られて
+きた並びの番号です。分岐を絞ったときだけ `original_indices` が付き、出した分岐それぞれがカードに書かれた
+分岐の何番目かを表します (例: `labels` [どうぐ, スタジアム] / `original_indices` [0, 2])。
+
+**効果の順番 (`select_ability_order`)** はアクションの外でも来ます: 番の終わり (番を行っている
+プレイヤーへ)、ポケモンチェックの手順 2 (次の番を行うプレイヤーへ)、ワザのダメージを受けたあと
+(ダメージを受けた側のプレイヤーへ)。順番で結果が変わりうるときだけ尋ねられます。
 
 ---
 
@@ -435,19 +533,31 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `kind` | 主な `data` | | `kind` | 主な `data` |
 |---|---|---|---|---|
 | `game_start` | `p1_deck_size`, `p2_deck_size` | | `attach_energy` | `player`, `energy`, `to` |
-| `decide_first_player` | `result` | | `evolve` | `player`, `from`, `to` |
-| `setup_complete` | — | | `retreat_pokemon` | `player`, `from`, `to_bench_index` |
-| `deal_initial_hand` | `player`, `entities` | | `use_ability` | `player`, `entity`, `ability_index` |
-| `mulligan` | `player`, `count` | | `declare_attack` | `player`, `entity`, `attack_index` |
-| `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `apply_damage` | `target`, `amount` |
-| `place_prizes` | `player`, `entities` | | `knock_out` | `entity` |
-| `turn_start` | `turn`, `active_player` | | `take_prize` | `player`, `entity` |
-| `draw_card` | `player`, `entity`, `deck_size_after` | | `apply_status` / `remove_status` | `entity`, `status` |
-| `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `coin_flip` | `purpose`, `result` |
-| `turn_end` / `checkup` | — | | `game_end` | `winner`?, `reason` |
-| `internal` | `name` (粗粒度通知) | | `live_caught_up` | — (再接続の再生終了) |
+| `decide_first_player` | `result` | | `attach_tool` | `player`, `tool`, `to` |
+| `setup_complete` | — | | `evolve` | `player`, `from`, `to`, `origin`? |
+| `deal_initial_hand` | `player`, `entities` | | `retreat_pokemon` | `player`, `from`, `to_bench_index` |
+| `mulligan` | `player`, `count` | | `use_ability` | `player`, `entity`, `ability_index` |
+| `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `declare_attack` | `player`, `entity`, `attack_index`, `from_bench`? |
+| `place_prizes` | `player`, `entities` | | `apply_damage` | `target`, `amount` |
+| `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
+| `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
+| `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
+| `turn_end` / `checkup` | — | | `take_prize` | `player`, `entity` |
+| `internal` | `name` (粗粒度通知) | | `apply_status` / `remove_status` | `entity`, `status` |
+| `live_caught_up` | — (再接続の再生終了) | | `coin_flip` | `purpose`, `result` |
+| | | | `game_end` | `winner`?, `reason` |
 
-> 上の表が現状の `kind` の**完全な集合**です。⚠️ 参照 Rust クライアントはこれを閉じた
+- `evolve.origin`: `"hand_action"` (手札から出す通常の進化) / `"hand_effect"` (効果で手札のカードをのせた
+  進化。ふしぎなアメ等) / `"deck_effect"` (効果で山札のカードをのせた進化)。無いこともある (古いサーバ)。
+- `declare_attack.from_bench`: ベンチポケモンのワザを使ったときだけ付く (`use_attack` と同じ意味)。
+- `internal.name` は専用のペイロードを持たないエンジン内部の event 名 (盤面の変化は次の `request.state`
+  に出る)。例: `moved` / `drew` / `deck_shuffled` (山札全体を切ったときだけ) / `devolve` /
+  `pokemon_card_replaced` (場のポケモンの一番上のカードだけを別のカードと入れ替えた。続けて `moved` が 2 つ) /
+  `card_revealed` / `hand_concealed` (相手が手札から見せずに選んで動かし、手札のどのカードがどれか分からなく
+  なった。マスキングにも反映される) / `use_stadium_effect` / `choice_received`。**名前は増えるので、知らない
+  名前は読み飛ばすこと。**
+
+> 上の表が現状の `kind` の**完全な集合**です (`internal` の名前は開いた集合)。⚠️ 参照 Rust クライアントはこれを閉じた
 > (adjacently-tagged) enum で持つため、**未知の `kind` はデシリアライズに失敗します** — kind の追加は
 > 破壊的なプロトコル変更で、`protocol_version` で管理されます。全 kind をモデル化しない他言語の
 > クライアントは、**知らない kind を単に無視**すればよい (bot が反応すべきは `game_end` だけで、盤面は
@@ -494,9 +604,9 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 
 サーバは内部で完全状態を持ち、視点ごとに隠してから送ります。bot から**見えないもの**:
 
-- 相手の手札の中身 (`opp.hand` の各 entity は `card` なし = null。枚数だけ分かる)
+- 相手の手札の中身 (`opp.hand` の各 entity は `card` なし = null。枚数だけ分かる)。自分に公開されたカードは除く
 - 自分・相手の山札の中身 (`deck_size` のみ。順序も非公開)
-- サイド (`prizes`) の中身 (entity はあるが `card` は基本 null)
+- ウラのサイド (`prizes`) の中身 (entity はあるが `card` は null)
 
 **見えるもの**: 自分の手札 / 両者の場 (バトル場・ベンチ・付いているエネ・どうぐ) /
 トラッシュ / ロストゾーン / スタジアム。

@@ -16,7 +16,10 @@ language just by reading this.
 
 ## 1. Connection
 
-- WebSocket: `ws://HOST:PORT/ai-battle/v1/connect`
+- WebSocket: `wss://HOST/ai-battle/v1/connect` (TLS) or `ws://HOST:PORT/ai-battle/v1/connect` (plain).
+  The public arena is **`wss://arena.ptcgtools.com/ai-battle/v1/connect`** — TLS is terminated by a
+  reverse proxy in front of the server, and its plain-text port is not open to the public.
+  A server you run yourself listens on plain `ws://HOST:PORT`.
 - **One WebSocket text frame = one JSON object.**
 - Do **not** send the WebSocket subprotocol header (`Sec-WebSocket-Protocol`) — the server does not negotiate it.
 - Frame-level ping/pong is handled automatically by the WebSocket library (distinct from the app-level `ping`/`pong`).
@@ -40,6 +43,7 @@ Every message is identified by its `type` field (snake_case).
 | AI → SV | `choice` | Reply to a `prompt` |
 | SV → AI | `ping` | Liveness check |
 | AI → SV | `pong` | Liveness reply |
+| AI → SV | `resync` | Defined in the wire types (`missing_from`, `missing_to`), but the server does not act on it today. To recover missed events, reconnect with `subscribe` + `from_seq` |
 | SV → AI | `error` | Error notification |
 
 At minimum a bot must handle these four: **`request` / `prompt` / `event`(game_end) / `ping`**.
@@ -128,7 +132,8 @@ who-goes-first after a coin flip, and so on.
 | Key | Type | Description |
 |---|---|---|
 | `request_id` | string | ID of this prompt (referenced by `choice`) |
-| `parent_request_id` | string | ID of the request that caused it |
+| `parent_request_id` | string | ID of the request that caused it (empty for a prompt outside an action, e.g. during the Pokémon Checkup) |
+| `resent` | bool | `true` if re-sent after a reconnect or after an `illegal_choice` |
 | `kind` | string | Prompt kind ([§7](#7-prompts-promptdto-and-responses)) |
 | `min`, `max` | uint | Lower/upper bound on how many to choose |
 | `state` | object? | The masked board at this point (may be omitted) |
@@ -137,6 +142,11 @@ who-goes-first after a coin flip, and so on.
 
 For each `kind`'s fields and how to reply, see [§7](#7-prompts-promptdto-and-responses).
 → Answer with [`choice`](#choice-ai--sv).
+
+A prompt does not always come right after your own `response`. Some come **outside an action**,
+including during the opponent's turn: the order of effects at the end of a turn or during the Pokémon
+Checkup, effects that trigger when you take damage from an attack, discarding Benched Pokémon when the
+Bench limit goes down, choosing which Prize card to take, and so on. Answer them the same way.
 
 ### `event` — board-change notification
 
@@ -175,8 +185,11 @@ the rest can be ignored and the match still works (the board is reflected in the
 
 - `winner`: `"p1"` \| `"p2"`. Omitted (no key) on a draw.
 - `reason`: a **free-form string** (PascalCase). The values currently emitted are `PrizeTaken` /
-  `DeckOut` / `NoBenchOnKo` / `FlagFall` (loss on time) / `Concession`. Treat it as an **open set** —
-  don't hard-fail on an unrecognized reason; the game is over regardless of the exact string.
+  `DeckOut` / `NoBenchOnKo` / `FlagFall` (loss on time) / `Concession` / `InternalError`. Treat it as
+  an **open set** — don't hard-fail on an unrecognized reason; the game is over regardless of the exact string.
+- If the server hits an internal error while resolving an effect, or a bot keeps sending invalid
+  `choice`s for the same prompt, the game ends as a **draw** (`winner` omitted, `reason: "InternalError"`)
+  instead of the connection just being dropped.
 - After `game_end`, the server sends no further events. You may close the connection.
 
 ### `ping`
@@ -203,9 +216,41 @@ the rest can be ignored and the match still works (the board is reflected in the
 | `invalid_session_token` | session_token mismatch |
 | `protocol_violation` | Missing required field / type violation |
 | `internal_error` | Internal server error (match aborted) |
+| `invalid_deck` | The BYO deck in `subscribe.decklist` was rejected by validation (details in `deck_errors`) |
 
-When `fatal: true` the connection is dropped. `illegal_action` / `illegal_choice` are
-`fatal: false`, and the server **waits again for a reply to the same request_id**.
+When `fatal: true` the connection is dropped. `illegal_action` / `illegal_choice` are `fatal: false`
+and the match goes on:
+
+- `illegal_action`: the server **substitutes `end_turn`** for that request and moves on. Do **not**
+  send another `response` for the same `request_id` (it would be read as the answer to the next question).
+  Returning a `legal_actions` element verbatim never triggers this.
+- `illegal_choice`: the server **re-sends the same prompt** (`resent: true`) and waits for a valid
+  `choice`. If invalid choices keep coming (64 in a row), the game ends as a draw (`InternalError`).
+
+**`invalid_deck`** comes with `deck_errors`, a machine-readable list of reasons (cards are slugs).
+Each element has a `kind`:
+
+| `kind` | Fields | Meaning |
+|---|---|---|
+| `unknown_card` | `slug` | The server does not know this slug |
+| `zero_count` | `slug` | A line with count 0 |
+| `wrong_size` | `actual`, `expected` | Total card count is not the required size (60) |
+| `duplicate_exceeded` | `slug`, `count`, `name`?, `slugs`? | Too many cards with the **same name** (reprints with different slugs are added up; basic Energy is exempt). `count` = total, `slug` = the first matching slug, `name` = card name, `slugs` = every matching slug |
+| `ace_spec_conflict` | `count` | More than one ACE SPEC card |
+| `radiant_distinct_exceeded` | `distinct`, `count`? | 2 or more Radiant Pokémon in total. `distinct` = number of different Radiant cards, `count` = total copies |
+| `unsupported_regulation` | `slug`, `mark` | The card's regulation mark is not allowed |
+
+Keys marked `?` may be absent (older servers do not send them).
+
+```json
+{ "type": "error", "code": "invalid_deck", "message": "deck rejected: ...", "fatal": true,
+  "deck_errors": [
+    { "kind": "wrong_size", "actual": 59, "expected": 60 },
+    { "kind": "duplicate_exceeded", "slug": "ultra-ball", "count": 5,
+      "name": "ハイパーボール", "slugs": ["ultra-ball"] } ] }
+```
+
+`deck_errors` is absent for every other error code.
 
 ---
 
@@ -226,7 +271,8 @@ Sent first after connecting. Its **intent** routes you into a match.
   "bucket": "",
   "room": "myroom",
   "vs_bot": "",
-  "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] }
+  "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] },
+  "display_name": "my-bot"
 }
 ```
 
@@ -238,7 +284,8 @@ Sent first after connecting. Its **intent** routes you into a match.
 | `participant_id` / `auth_token` / `bucket` | string | For ladder intent (empty otherwise) |
 | `room` | string | Reliably pairs two connections with the same room |
 | `vs_bot` | string | Names a built-in server bot as the opponent (empty = none) |
-| `decklist` | object? | BYO deck. `{name?, cards:[{slug, count}]}`. The server resolves and validates it |
+| `decklist` | object? | BYO deck. `{name?, cards:[{slug, count}]}`. The server resolves and validates it (rejection → `invalid_deck`) |
+| `display_name` | string | Name shown on the arena web page (live / recent matches). Optional; if empty the server picks one (`"guest"`). Not used for ladder (`participant_id` is shown instead). The bundled `connect` sends `--name`, defaulting to the `--bot` name |
 
 Intent priority (server side): known `session_token` → reconnect / `vs_bot` → vs-bot /
 `participant_id` → ladder / `room` → room / **otherwise (no intent) → rejected**
@@ -256,16 +303,15 @@ Intent priority (server side): known `session_token` → reconnect / `vs_bot` �
 ### `choice` (AI → SV)
 
 ```json
-{ "type": "choice", "request_id": "p-0050-1",
-  "selected": [77], "counts": [], "yes": null, "branch_index": null }
+{ "type": "choice", "request_id": "p-0050-1", "selected": [77] }
 ```
 
 | Key | Type | Description |
 |---|---|---|
-| `selected` | `[uint]` | List of chosen entity_ids, etc. Within the `[min, max]` range |
-| `counts` | `[uint]`? | Counts / distribution (may be omitted if empty) |
-| `yes` | bool? | yes/no, first-or-second (omit if not needed) |
-| `branch_index` | uint? | Index of a branch choice (omit if not needed) |
+| `selected` | `[uint]` | List of chosen entity_ids, etc. Within the `[min, max]` range (required; may be `[]`) |
+| `counts` | `[uint]`? | Counts / distribution (omitted when empty) |
+| `yes` | bool? | yes/no, first-or-second (omitted when not needed) |
+| `branch_index` | uint? | Index of a branch choice (omitted when not needed) |
 
 Which one to fill in per `kind` is in [§7](#7-prompts-promptdto-and-responses).
 
@@ -294,9 +340,12 @@ The contents of `request.state` (and some `prompt.state`). All **masked to your 
 }
 ```
 
-- `phase`: a **string** (open set). The values the server currently emits are `"setup"` / `"draw"` /
-  `"main"` / `"between_turns"` / `"ended"`. Tolerate (ignore / treat as a default) any value you don't
-  recognize, so a future addition doesn't break you — the bundled bots don't branch on `phase` at all.
+- `phase`: a **string** (open set). The values the server currently emits are `"turn_start"` /
+  `"draw"` / `"main"` / `"end_of_turn"` / `"between_turns"` / `"turn_end"`. `"end_of_turn"` is the end
+  of a turn, before the Pokémon Checkup; during it the player whose turn it is may get prompts outside
+  an action (`select_ability_order`, `choose_yes_no`, `choose_from_zone`, ...). Tolerate (ignore / treat
+  as a default) any value you don't recognize, so a future addition doesn't break you — the bundled
+  bots don't branch on `phase` at all.
 - `active_player`: `"me"` / `"opp"`.
 - `stadium`: the stadium in play (no key if none).
 
@@ -322,10 +371,10 @@ The contents of `request.state` (and some `prompt.state`). All **masked to your 
 |---|---|---|
 | `active` | PokemonInPlay? | The active spot (no key if absent) |
 | `bench` | array | 0–5 benched Pokémon |
-| `hand` | `[EntityDto]` | Hand. **Yours has `card`; the opponent's has no `card` (null)** |
+| `hand` | `[EntityDto]` | Hand. **Yours has `card`; the opponent's has no `card` (null)**, except cards that were revealed to you. A revealed card can go back to `null` (e.g. after the opponent picks cards from their hand without showing which) — don't assume it stays visible |
 | `deck_size` | uint | Number of cards in the deck (contents/order are hidden) |
 | `discard` / `lost_zone` | `[EntityDto]` | Fully public |
-| `prizes` | `[EntityDto]` | Prizes. **Only the count is meaningful; `card` is generally null** |
+| `prizes` | `[EntityDto]` | Prizes. Face-down prizes have no `card` (null). **Face-up prizes** (turned over by a card effect) and prizes revealed to you have `card` |
 | `*_this_turn` | bool | Whether energy was hand-attached / a supporter was played this turn |
 | `had_ko_last_turn` | bool | Whether one of your Pokémon was KO'd during the opponent's previous turn |
 
@@ -349,6 +398,7 @@ The contents of `request.state` (and some `prompt.state`). All **masked to your 
   "damage": 60,
   "energy_attached": [ { "entity_id": 77, "card": "fire-energy" } ],
   "tool_attached": { "entity_id": 150, "card": "..." },
+  "tool_attached_extra": { "entity_id": 151, "card": "..." },
   "status_conditions": ["burned", "asleep"],
   "abilities_used_this_turn": [0],
   "is_terastallized": false,
@@ -360,11 +410,12 @@ The contents of `request.state` (and some `prompt.state`). All **masked to your 
 |---|---|---|
 | `stage` | string | `"basic"` / `"stage_1"` / `"stage_2"`, etc. |
 | `evolution_stack` | `[uint]` | entity_ids of the pre-evolutions |
-| `hp_max` / `damage` | uint | Max HP / damage on it (damage counters × 10) |
+| `hp_max` / `damage` | uint | Max HP in play (including increases/decreases from tools, abilities and stadiums) / damage on it (damage counters × 10) |
 | `energy_attached` | `[EntityDto]` | Attached energy |
 | `tool_attached` | EntityDto? | Attached tool (no key if none) |
+| `tool_attached_extra` | EntityDto? | A second attached tool, for Pokémon that can have up to 2 tools (no key if none) |
 | `status_conditions` | `[string]` | `poisoned`/`burned`/`asleep`/`paralyzed`/`confused` ([§10](#10-status-conditions)) |
-| `abilities_used_this_turn` | `[uint]` | Indices of abilities used this turn |
+| `abilities_used_this_turn` | `[uint]` | Indices (in the current top card) of abilities used this turn. The server tracks used abilities by name, so if the top card is replaced, only abilities with the same name count as used |
 | `turn_in_play` | uint | Number of turns since this individual entered play (e.g. summoning-sickness checks) |
 
 ---
@@ -380,7 +431,7 @@ Each element of `legal_actions` / `response.action`. Identified by `id` (snake_c
 | `use_in_hand_ability` | `entity_id`, `ability_index` | An activated ability of a card in hand |
 | `use_stadium_effect` | `stadium_entity_id` | An activated stadium |
 | `retreat` | `to_bench_index`, `energy_to_discard`? | Retreat (swap with bench N; entity_ids of energy to discard) |
-| `use_attack` | `attack_index` | An attack of the active Pokémon (energy requirement already checked by the server) |
+| `use_attack` | `attack_index`, `from_bench`? | An attack of the active Pokémon (energy requirement already checked by the server). See below |
 | `end_turn` | — | End your turn |
 | `discard_fossil` | `entity_id` | Optionally discard a fossil in play |
 | `concede` | — | Concede |
@@ -395,8 +446,22 @@ Each element of `legal_actions` / `response.action`. Identified by `id` (snake_c
 
 Example: `{ "id": "play_card", "entity_id": 30, "target": { "kind": "opp_active" } }`
 
+**Which attack `use_attack` means** is given by `attack_index` together with `from_bench`:
+
+- No `from_bench` (no key): the `attack_index`-th of the attacks the Active Pokémon can use, in the
+  order **attacks written on its card → attacks of its pre-evolutions (if an effect allows) → attacks
+  granted by an attached tool**. If it only has the attacks on its card, this equals the card's attack number.
+- With `from_bench` (an entity_id of one of your Benched Pokémon): an attack of that Benched Pokémon,
+  used by the Active Pokémon through an effect such as Mew ex's "Memory Spiral" ("can use all attacks
+  of your Benched Pokémon"). `attack_index` is the attack number **on that Benched Pokémon's card**.
+
+```json
+{ "id": "use_attack", "attack_index": 0, "from_bench": 214 }
+```
+
 > **Just pick.** In `response`, return a `legal_actions` element verbatim — you do not need
-> to assemble the fields yourself.
+> to assemble the fields yourself. The server compares it with `legal_actions` **exactly**, so keep
+> every key (e.g. a client that drops `from_bench` would send a different action).
 
 ---
 
@@ -407,8 +472,8 @@ The mapping from each `prompt.kind` to its fields and to the fields you fill in 
 
 | `kind` | prompt fields | Fill in `choice` |
 |---|---|---|
-| `choose_from_zone` | `zone`, `options:[EntityDto]` | `selected` = entity_ids to pick ([min,max] of them) |
-| `choose_target_pokemon` | `targets:[uint]` | `selected` = `[1 Pokémon]` |
+| `choose_from_zone` | `zone`, `options:[EntityDto]`, `units`?, `for_pokemon`? | `selected` = entity_ids to pick ([min,max] of them). With `units`, see "Choosing Energy by amount" below |
+| `choose_target_pokemon` | `targets:[uint]` | `selected` = `min`..`max` of the `targets` (usually 1; can be more, see below) |
 | `choose_initial_active` | `eligible:[uint]` | `selected` = `[1 Pokémon]` (first active) |
 | `place_initial_bench` | `eligible:[uint]`, `bench_max` | `selected` = the subset to bench |
 | `replace_active_after_ko` | `bench_options:[uint]` | `selected` = `[1 Pokémon]` (promote after a KO) |
@@ -417,20 +482,60 @@ The mapping from each `prompt.kind` to its fields and to the fields you fill in 
 | `discard_from_attached` | `eligible:[uint]`, `kind_filter` | `selected` = entities to remove |
 | `reorder_cards` | `cards:[uint]`, `destination` | `selected` = the reordered order |
 | `peek_and_reorder` | `peeked:[uint]`, `destination` | `selected` = the reordered order |
-| `select_ability_order` | `entries:[uint]` | `selected` = resolution order |
+| `select_ability_order` | `entries:[uint]` | `selected` = resolution order (a permutation of `entries`) |
 | `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = energy subset, `counts[i]` = index into `pokemon_eligible` |
 | `pick_amount_from_each` | `sources:[[uint,uint]]`, `dest` | `counts[i]` = amount taken from `sources[i]` |
 | `choose_yes_no` | `prompt_text` | `yes` = true/false |
 | `choose_first_or_second` | (none) | `yes` = true (you go first) / false |
-| `choose_one_branch` | `branch_count`, `labels:[string]` | `branch_index` = 0..branch_count |
+| `choose_one_branch` | `branch_count`, `labels:[string]`, `original_indices`?`:[uint]` | `branch_index` = 0..branch_count (index in the list as sent). See below |
 | `choose_opponent_attack` | `attack_count`, `labels:[string]` | `branch_index` = 0..attack_count |
 | `choose_status_to_remove` | `target`, `statuses:[string]` | `branch_index` = index into `statuses` |
-| `pick_attack_to_copy` | `candidates:[[uint,[string]]]` | `selected` = `[Pokémon]`, `branch_index` = index of that attack |
-| `prize_hand_swap_choice` | `prize_options:[uint]`, `hand_options:[uint]` | `selected` = `[prize, hand]`, `yes` = whether to swap |
+| `pick_attack_to_copy` | `candidates:[[uint,[string]]]` | `selected` = `[Pokémon]`, `branch_index` = index of that attack. When `min` is 0 ("you may"), `selected: []` chooses none. It is asked even with a single candidate |
+| `prize_hand_swap_choice` | `prize:uint`, `hand:uint` | `yes` = whether to swap (`selected` is `[]`). The effect has already picked one opponent's prize (now face up) and one card from the opponent's hand (shown to you) |
+| `choose_prize` | `face_up:[EntityDto]`, `face_down:uint` | `selected` = `[a face-up prize's entity_id]` to take it, or `[]` to take a face-down prize (only when `face_down > 0`; then `min` is 0). `max` is 1 |
 
 > When in doubt, the `random` bot's implementation ([`src/bots/random.rs`](../src/bots/random.rs))
 > is a safe example response for every kind. Fields that don't apply may be omitted
 > (`counts: []` / `yes: null` / `branch_index: null`).
+
+**`choose_target_pokemon` with several targets.** `min`/`max` can be greater than 1. For example when
+the Bench limit goes down (a stadium that raised it leaves play, etc.), `targets` = all of your Benched
+Pokémon and `min = max = the number over the limit`; the chosen Pokémon are discarded with their
+attached cards (not Knocked Out). This can come to the player whose turn it is not, and outside a turn.
+When there is only one way to choose (`min = max = number of targets`), the server does not ask and
+picks all of them.
+
+**Choosing Energy by amount (`choose_from_zone.units`).** For "choose N Energy and discard / move it"
+when some candidate counts as 2 or more Energy, the prompt carries
+`units: { "required": N, "option_units": [...] }` (`option_units[i]` = how many Energy `options[i]`
+counts as). A card counts as anywhere from 1 up to its own amount, so a valid `selected` satisfies
+**`number of cards ≤ required ≤ Σ option_units of the chosen cards`** (no duplicates, from `options`).
+`min`/`max` are not used for this check, but `min == max` is set to a card count that is always valid,
+so a client that ignores `units` and picks `min..=max` cards is still correct. Without `units` the key is absent.
+
+```json
+{ "type": "prompt", "kind": "choose_from_zone", "zone": "deck",
+  "options": [ { "entity_id": 210, "card": "ignition-energy" }, { "entity_id": 211, "card": "fire-energy" } ],
+  "units": { "required": 2, "option_units": [3, 1] }, "min": 2, "max": 2, "...": "..." }
+```
+
+Here `[210]` and `[210, 211]` are valid; `[211]` is not enough.
+
+**`choose_from_zone.for_pokemon`** is the entity_id of the Pokémon in play this choice is for, sent by
+effects that go through your Pokémon one at a time ("attach a card from your deck to each of your
+Pokémon"): one prompt per Pokémon, and the chosen card is attached to `for_pokemon`. The reply is the
+same as usual. Absent otherwise.
+
+**`choose_one_branch`.** For trainer and ability effects that say "choose 1", branches that would do
+nothing are not offered (`labels` is narrowed the same way); attack effects always offer every branch.
+`branch_index` is always the index in the list as sent. When the list was narrowed, `original_indices`
+gives, for each offered branch, its position on the card (e.g. `labels` [Tool, Stadium] with
+`original_indices` [0, 2]). Absent when nothing was narrowed.
+
+**Order of effects (`select_ability_order`)** can come outside an action: at the end of a turn (to the
+player whose turn it is), at step 2 of the Pokémon Checkup (to the player who takes the next turn), and
+after taking damage from an attack (to the player whose Pokémon took the damage). It is only asked
+when the order can change the result.
 
 ---
 
@@ -442,19 +547,33 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
 | `kind` | Main `data` | | `kind` | Main `data` |
 |---|---|---|---|---|
 | `game_start` | `p1_deck_size`, `p2_deck_size` | | `attach_energy` | `player`, `energy`, `to` |
-| `decide_first_player` | `result` | | `evolve` | `player`, `from`, `to` |
-| `setup_complete` | — | | `retreat_pokemon` | `player`, `from`, `to_bench_index` |
-| `deal_initial_hand` | `player`, `entities` | | `use_ability` | `player`, `entity`, `ability_index` |
-| `mulligan` | `player`, `count` | | `declare_attack` | `player`, `entity`, `attack_index` |
-| `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `apply_damage` | `target`, `amount` |
-| `place_prizes` | `player`, `entities` | | `knock_out` | `entity` |
-| `turn_start` | `turn`, `active_player` | | `take_prize` | `player`, `entity` |
-| `draw_card` | `player`, `entity`, `deck_size_after` | | `apply_status` / `remove_status` | `entity`, `status` |
-| `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `coin_flip` | `purpose`, `result` |
-| `turn_end` / `checkup` | — | | `game_end` | `winner`?, `reason` |
-| `internal` | `name` (coarse notification) | | `live_caught_up` | — (end of reconnect replay) |
+| `decide_first_player` | `result` | | `attach_tool` | `player`, `tool`, `to` |
+| `setup_complete` | — | | `evolve` | `player`, `from`, `to`, `origin`? |
+| `deal_initial_hand` | `player`, `entities` | | `retreat_pokemon` | `player`, `from`, `to_bench_index` |
+| `mulligan` | `player`, `count` | | `use_ability` | `player`, `entity`, `ability_index` |
+| `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `declare_attack` | `player`, `entity`, `attack_index`, `from_bench`? |
+| `place_prizes` | `player`, `entities` | | `apply_damage` | `target`, `amount` |
+| `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
+| `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
+| `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
+| `turn_end` / `checkup` | — | | `take_prize` | `player`, `entity` |
+| `internal` | `name` (coarse notification) | | `apply_status` / `remove_status` | `entity`, `status` |
+| `live_caught_up` | — (end of reconnect replay) | | `coin_flip` | `purpose`, `result` |
+| | | | `game_end` | `winner`?, `reason` |
 
-> The table above is the **complete current set** of `kind`s. ⚠️ The reference Rust client models them
+- `evolve.origin`: `"hand_action"` (evolved from hand as a normal action) / `"hand_effect"` (an effect
+  put a card from hand on it, e.g. Rare Candy) / `"deck_effect"` (an effect put a card from the deck on it).
+  May be absent (older servers).
+- `declare_attack.from_bench`: present only when an attack of a Benched Pokémon was used (same meaning as
+  in `use_attack`).
+- `internal.name` is an engine event name with no dedicated payload (the board change shows up in the
+  next `request.state`), e.g. `moved` / `drew` / `deck_shuffled` (only when the whole deck is shuffled) /
+  `devolve` / `pokemon_card_replaced` (only the top card of a Pokémon in play was swapped for another card;
+  two `moved` follow) / `card_revealed` / `hand_concealed` (the opponent moved cards from their hand without
+  showing which, so which hand card is which is no longer known; masking reflects this) /
+  `use_stadium_effect` / `choice_received`. **New names get added — skip names you don't know.**
+
+> The table above is the **complete current set** of `kind`s (the `internal` names are an open set). ⚠️ The reference Rust client models them
 > as a closed (adjacently-tagged) enum, so an **unknown `kind` fails deserialization** — adding a kind is
 > therefore a breaking protocol change, gated by `protocol_version`. A client written in another language
 > that doesn't model every kind should simply **ignore kinds it doesn't recognize** (a bot only has to act
@@ -503,9 +622,10 @@ Values of `status_conditions` / `apply_status`:
 The server holds the full state internally and hides it per point of view before sending.
 What a bot **cannot see**:
 
-- The contents of the opponent's hand (each entity in `opp.hand` has no `card` = null; only the count is known)
+- The contents of the opponent's hand (each entity in `opp.hand` has no `card` = null; only the count is known),
+  except cards revealed to you
 - The contents of either deck (`deck_size` only; order is also hidden)
-- The contents of the prizes (`prizes`) (the entities exist but `card` is generally null)
+- The contents of face-down prizes (`prizes`) (the entities exist but `card` is null)
 
 **What is visible**: your own hand / both sides' field (active, bench, attached energy, tools) /
 discard / lost zone / stadium.
