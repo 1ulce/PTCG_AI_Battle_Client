@@ -55,7 +55,7 @@ Bot                                    Server (上流 serve)
 ## connect — intent (接続ごとにいずれか必須)
 
 ```powershell
-cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 `
+cargo run --release --bin connect -- --server wss://arena.ptcgtools.com `
   --room r1 --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --games 5
 ```
 
@@ -67,7 +67,9 @@ cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 `
 | 再接続 | (既知 `session_token`) | 既存対戦へ経路付け |
 
 - **intent 無指定はサーバが拒否する** (open = 相手無指定の先着ペアは 2026-06 廃止)。`connect.rs::run()` のガードでも事前に弾く。
-- 各接続が `--deck` (BYO) を持参すれば**非対称デッキ**で対戦できる。
+- 各接続が `--deck` (BYO) を持参すれば**非対称デッキ**で対戦できる。持参デッキが検証で拒否されると `error{code:"invalid_deck", deck_errors:[...]}` (fatal) が来る。
+- `--name NAME` で web に出す表示名 (`subscribe.display_name`、省略時は `--bot` の名前)。
+- 公開アリーナは `wss://arena.ptcgtools.com` (TLS は前段で終端。平文ポートは一般に開いていない)。
 - ループ: 接続 → `subscribe` 送信 → recv 分岐 (`Request`→`choose_action`→`Response` / `Prompt`→`choose_prompt`→`Choice` / `Event` は `game_end` で break / `Ping`→`Pong`)。`ChaCha20Rng` シード固定で決定的。
 - 棋譜は常時 `target/matches/<UTC日時>-<bot>-vs-<相手>-seed<N>/` に保存 (`--log-dir` で変更)。`match.log`=人間可読 / `raw.jsonl`=送受信の完全 JSON。
 
@@ -75,7 +77,7 @@ cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 `
 
 サーバが god view を視点ごとに縮約して送る。bot 側に隠す情報は物理的に届かない。
 
-- **隠れる**: 相手の手札の中身 (`card: null`、枚数のみ) / 両者の山札 (`deck_size` のみ) / サイドの中身。
+- **隠れる**: 相手の手札の中身 (`card: null`、枚数のみ。自分に公開されたカードは名前入りだが、あとで null に戻ることがある) / 両者の山札 (`deck_size` のみ) / ウラのサイドの中身 (オモテのサイドは名前入り)。
 - **見える**: 自分の手札 / 両者の場 (active/bench/付着エネ・どうぐ) / トラッシュ / ロストゾーン / スタジアム。
 - `actor` (`"me"`/`"opp"`/`"system"`) は受信者視点。`entity_id` はマッチ中、同一カードを指し続ける。
 - カード固有の数値 (HP/ワザ等) は state には乗らない → `CardFacts` (`is_ex` / `attack_index`) で pokemon-card-data から引く。
@@ -107,7 +109,10 @@ cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 `
 - **サブプロトコルヘッダを送る** → ハンドシェイク失敗。送らない。
 - **intent を付け忘れる** → サーバ拒否。`--room` / `--vs` / `--participant-id`(+`--auth-token`) のいずれか必須。
 - **entity_id を文字列で送る** → デシリアライズ失敗。数値で。
-- **`action` を自前で組み立てて legal_actions と非一致** → `illegal_action`。legal_actions の要素を**そのまま返す**。
+- **`action` を自前で組み立てて legal_actions と非一致** → `illegal_action` (サーバはその場で `end_turn` に差し替えて進む。同じ request_id に再応答しない)。legal_actions の要素を**そのまま返す** (`use_attack.from_bench` 等のキーを落とさない)。
+- **`illegal_choice` の直後に自分から応答し直す** → 余分な choice が次の prompt に混ざる。サーバが同じ prompt を `resent:true` で送り直すので、それに答える (connect は `RandomPolicy` で答える)。
+- **prompt は自分の番の自分のアクションの後にだけ来ると思う** → 相手の番・番の外にも来る (`choose_prize` / ベンチ超過トラッシュの `choose_target_pokemon` (min=max=超過数) / 効果の順番の `select_ability_order` 等)。`min`/`max` を守る。
+- **上流が event kind / prompt kind を足したのに `src/wire` を同期しない** → `EventDto` / `PromptDto` は閉じた enum なので、未知の kind を受けた時点で `recv` が失敗して対戦を抜ける。
 - **`game_end.reason` を snake_case と決め打ち** → 実値は `PrizeTaken` 等の PascalCase。`winner=None` は引き分け ("Draw")。
 - **wire DTO を片方のリポだけ変更** → 通信不能。上流 + docs/protocol.md(.ja) + wire_contract を揃える。
 - **event を全種ハンドルしようとする** → 不要。bot が分岐するのは `game_end` のみ、他は次の request.state に反映。

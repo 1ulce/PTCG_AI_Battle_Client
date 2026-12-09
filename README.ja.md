@@ -167,6 +167,7 @@ intent 無指定の接続はサーバに拒否されます (相手無指定の�
 | `--cards-dir DIR` | `data/pokemon-card-data/cards` | カードデータの場所 |
 | `--log-dir DIR` | `target/matches` | 棋譜の保存先 (常時保存。下記参照) |
 | `--room` / `--vs` / `--participant-id` 他 | — | 上記 intent |
+| `--name NAME` | `--bot` の名前 | アリーナの web ページ (進行中・直近の対戦) に出す表示名。ladder では使わない |
 
 `connect --help` でも一覧できます。
 

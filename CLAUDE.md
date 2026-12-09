@@ -12,7 +12,8 @@ WebSocket で接続し、bot 同士を自動対戦させる。**ルールエン�
 - ルール審判・盤面マスク・マッチングは **サーバ側 (上流リポジトリ)** の責務。
 - 本リポジトリは「自分の番に何をするか」を決める `BotPolicy` と、それをサーバに繋ぐ
   `connect` クライアントだけを持つ。
-- 一般ユーザは公開アリーナ **`arena.ptcgtools.com`** (ポート 8765、平文 `ws://`) に繋いで遊ぶ。
+- 一般ユーザは公開アリーナ **`wss://arena.ptcgtools.com`** (TLS、ポート 443) に繋いで遊ぶ。
+  TLS はサーバの前段のリバースプロキシが終端する (平文のポートは一般には開いていない)。
 
 ## アーキテクチャ
 
@@ -85,15 +86,15 @@ cargo fmt --check
 
 # 対戦 (公開アリーナの内蔵 bot に挑む)
 cargo run --release --bin connect -- \
-  --server ws://arena.ptcgtools.com:8765 --vs dragapult-yopifutto \
+  --server wss://arena.ptcgtools.com --vs dragapult-yopifutto \
   --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --games 3
 
 # 自作 bot 同士 (同じ --room を 2 接続)
-cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 \
+cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
   --room r1 --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml
 
 # ladder に潜り続ける (1 局終わるたびに再 subscribe = 再マッチ、Ctrl-C まで継続)
-cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 \
+cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
   --participant-id YOUR_ID --auth-token YOUR_TOKEN \
   --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml --forever
 ```
@@ -101,6 +102,7 @@ cargo run --release --bin connect -- --server ws://arena.ptcgtools.com:8765 \
 `connect` の intent は **接続ごとにいずれか必須** (エンドポイント `/ai-battle/v1/connect`):
 `--room ID`=プライベートルーム / `--vs NAME`=内蔵 bot 相手 /
 `--participant-id ID --auth-token TOK [--bucket B]`=ladder。
+`--name NAME` で web に出す表示名 (subscribe.display_name、省略時は `--bot` の名前)。
 **intent 無指定 (= かつての open / 相手無指定の先着ペア) はサーバが拒否する**ので明示が必要
 (2026-06 廃止、`run()` のガードでも弾く)。各接続が `--deck` を持参 (非対称デッキ可)。
 
