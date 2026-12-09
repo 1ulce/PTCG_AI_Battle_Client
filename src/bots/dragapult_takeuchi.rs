@@ -256,6 +256,12 @@ impl BotPolicy for DragapultTakeuchiBot {
             // ChooseFromZone は (a) crispin の装着 2 段 / (b) ハイパーボールの手札トラッシュ cost /
             // (c) デッキ探索 に使われる。crispin 段階を最優先で判定し、残りは手札メンバーシップで判別。
             PromptDto::ChooseFromZone { options, .. } => self.choose_from_zone(p, options, rng),
+            // 複数選択 (max ≥ 2: ゼロの大空洞のベンチ超過トラッシュ等) は指示書に選び方が無いので
+            // 戦略を発明せず無作為 (fallback = random は min/max を守る)。単体の的指定 (pending_* /
+            // スナイプ優先度) は 1 匹選択のための規律なので流用しない (pending も消費しない)。
+            PromptDto::ChooseTargetPokemon { .. } if p.max > 1 => {
+                self.fallback.choose_prompt(p, rng)
+            }
             // 対象 1 匹選択: §5.4 ふしぎなアメの直後は対象たねを §5.4 優先で。§5.7 強制発動の直後は
             // RANDOM。それ以外は pending_target (ボスの的) → §5.7 スナイプ優先度 → 無作為 (発明しない)。
             PromptDto::ChooseTargetPokemon { targets } => {
@@ -1612,6 +1618,36 @@ mod tests {
             answers.contains(&Some(false)),
             "2 回目以降の yes/no は okunote 扱いしない: {answers:?}"
         );
+    }
+
+    /// ベンチ超過トラッシュ (ゼロの大空洞) 等の複数選択 ChooseTargetPokemon (min=max=N≥2) は、
+    /// 指示書に選び方が無いので戦略を発明せず無作為。ただし min/max は守る (守らないと不正応答で
+    /// 再送ループ → 引き分けになる)。pending_target が立っていても単体の的指定は流用しない。
+    #[test]
+    fn multi_select_choose_target_respects_min_max_with_random_pick() {
+        let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
+        let mut r = rng();
+        let mut me = crate::bots::testutil::empty_player();
+        me.active = Some(in_play(10, "dragapult-ex"));
+        me.bench = (11..=18).map(|i| in_play(i, "dreepy")).collect();
+        let s = state_with("me", me);
+        bot.pending_target = Some(11);
+        let targets: Vec<u32> = (11..=18).collect();
+        let mut p = prompt_with_state(
+            PromptDto::ChooseTargetPokemon {
+                targets: targets.clone(),
+            },
+            s,
+        );
+        p.min = 3;
+        p.max = 3;
+        let c = bot.choose_prompt(&p, &mut r);
+        assert_eq!(c.selected.len(), 3, "min=max=3 を守る: {:?}", c.selected);
+        let mut uniq = c.selected.clone();
+        uniq.sort_unstable();
+        uniq.dedup();
+        assert_eq!(uniq.len(), 3, "重複なし");
+        assert!(c.selected.iter().all(|t| targets.contains(t)));
     }
 
     #[test]
