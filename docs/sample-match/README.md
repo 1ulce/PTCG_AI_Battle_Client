@@ -24,21 +24,23 @@ cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
 A single turn from `match.log` (board → legal actions → chosen move):
 
 ```text
-== request r-0032 (turn 6, phase main, active me) ==
-  me  active: budew#21 HP30/30
-  me  bench : dragapult-ex#11 HP320/320 | duskull#12 HP60/60
-  me  hand=4 deck=41 prizes=6 discard=4 lost=0
-  opp active: fezandipiti-ex#80 HP190/210 E×1
-  opp bench : dreepy#63 HP70/70 | duskull#72 HP60/60 | duskull#73 HP60/60
-  opp hand=5 deck=42 prizes=6 discard=2 lost=0
+== request r-0031 (turn 6, phase main, active me) ==
+  me  active: budew#22 HP30/30
+  me  bench : drakloak#8 HP90/90 E×1 | budew#21 HP30/30
+  me  hand=6 deck=42 prizes=6 discard=1 lost=0
+  opp active: meowth-ex#79 HP150/170
+  opp bench : drakloak#66 HP90/90 E×2
+  opp hand=8 deck=38 prizes=6 discard=3 lost=0
   legal actions:
     [0] {"id":"end_turn"}
-    [1] {"id":"play_card","entity_id":4}
-    [2] {"id":"play_card","entity_id":15,"target":{"kind":"own_bench","index":1}}
-    [3] {"id":"use_attack","attack_index":0}
-    [4] {"id":"retreat","to_bench_index":0}
-    [5] {"id":"retreat","to_bench_index":1}
-  >> chose: {"id":"play_card","entity_id":15,"target":{"kind":"own_bench","index":1}}
+    [1] {"id":"play_card","entity_id":50}
+    [2] {"id":"play_card","entity_id":10,"target":{"kind":"own_bench","index":0}}
+    [3] {"id":"play_card","entity_id":11,"target":{"kind":"own_bench","index":0}}
+    [4] {"id":"use_ability","entity_id":8,"ability_index":0}
+    [5] {"id":"use_attack","attack_index":0}
+    [6] {"id":"retreat","to_bench_index":0}
+    [7] {"id":"retreat","to_bench_index":1}
+  >> chose: {"id":"use_ability","entity_id":8,"ability_index":0}
 ```
 
 > For the protocol (the meaning of keys, all action / prompt kinds) see [`../protocol.md`](../protocol.md).
