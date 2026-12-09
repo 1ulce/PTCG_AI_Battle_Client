@@ -86,11 +86,16 @@ impl BotPolicy for DragapultYopifuttoBot {
     ) -> Result<ActionDto, TransportError> {
         let state = &req.state;
         let legal = &req.legal_actions;
+        // 前の行動の問いのための橋渡し (的・ふしぎなアメの対象) を捨てる。次の行動を選ぶ時点で前の行動の
+        // 問いはすべて終わっている。選び方が 1 通りの対象選択 (相手のベンチが 1 匹のボスの指令 / 土台が
+        // 1 匹のふしぎなアメ) はサーバが尋ねない (上流 round 74) ので、立てた的が残ると次の対象選択を取り違える。
+        // ファントムダイブの配分先 (pending_distribute) は後の行動 (ワザ) で使うので残す。
+        self.pending_target = None;
+        self.pending_rare_candy = false;
         // 番が変わったら番内フラグをリセット。
         if self.current_turn != Some(state.turn) {
             self.current_turn = Some(state.turn);
             self.unfair_stamp_used_this_turn = false;
-            self.pending_rare_candy = false;
         }
         // 全行動に優先して特性「ていさつしれい」(drakloak) を使う (仕様 §5.6 RECON / C-a-10 / F-a-9)。
         if let Some(a) = find_recon_directive(state, legal) {
@@ -1538,6 +1543,38 @@ mod tests {
     };
     use crate::wire::action::EntityId;
     use crate::wire::state::PlayerView;
+
+    /// round 74: 選び方が 1 通りの対象選択 (相手のベンチが 1 匹のボスの指令 / 土台が 1 匹のふしぎなアメ) は
+    /// サーバが尋ねない。その行動のために立てた的が問いの来ないまま残ると、次の対象選択を取り違える
+    /// (ふしぎなアメのフラグが残るとボスの的を無作為に選ぶ)。次の行動を選ぶ時点で前の行動の問いはすべて
+    /// 終わっているので、残った的は捨てる。ファントムダイブの配分先 (pending_distribute) は次の行動
+    /// (ワザ) で使うので残す。
+    #[test]
+    fn prompt_targets_of_the_previous_action_do_not_carry_over() {
+        let mut bot = DragapultYopifuttoBot::new(CardFacts::new());
+        let mut r = rng();
+        let s = state_with("me", crate::bots::testutil::empty_player());
+        let _ = bot
+            .choose_action(&request_with(s.clone(), vec![ActionDto::EndTurn]), &mut r)
+            .expect("action");
+        bot.pending_target = Some(40);
+        bot.pending_rare_candy = true;
+        bot.pending_distribute = Some(vec![41]);
+        let a = bot
+            .choose_action(&request_with(s, vec![ActionDto::EndTurn]), &mut r)
+            .expect("action");
+        assert_eq!(a, ActionDto::EndTurn);
+        assert_eq!(
+            bot.pending_target, None,
+            "同じ番でも前の行動の的は持ち越さない"
+        );
+        assert!(!bot.pending_rare_candy);
+        assert_eq!(
+            bot.pending_distribute,
+            Some(vec![41]),
+            "ワザの配分先は行動をまたいで使う"
+        );
+    }
 
     /// おくのてキャッチ (ニャースexの誘発 yes/no) に yes と答えるのは pending_search 1 回につき 1 回だけ。
     /// pending_search が消費されずに残っていても、別の yes/no (別の「のぞむなら」等) にまで yes と答えない

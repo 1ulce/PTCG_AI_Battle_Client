@@ -102,15 +102,19 @@ impl BotPolicy for DragapultTakeuchiBot {
     ) -> Result<ActionDto, TransportError> {
         let state = &req.state;
         let legal = &req.legal_actions;
+        // 前の行動の対象選択 (ChooseTargetPokemon) のための橋渡し (的・対象の選び方) を捨てる。次の行動を
+        // 選ぶ時点で前の行動の問いはすべて終わっている。選び方が 1 通りの対象選択 (相手のベンチが 1 匹の
+        // ボスの指令 / 土台が 1 匹のふしぎなアメ) はサーバが尋ねない (上流 round 74) ので、立てた的が残ると
+        // 同じ番の次の対象選択を取り違える。
+        self.pending_target = None;
+        self.pending_cursed_random = false;
+        self.pending_rare_candy = false;
         // 番が変わったら番内フラグをリセット。
         if self.current_turn != Some(state.turn) {
             self.current_turn = Some(state.turn);
-            self.pending_cursed_random = false;
-            self.pending_rare_candy = false;
             self.crispin_stage = CrispinStage::None;
             self.crispin_attach_target = None;
             // 直後の prompt で消費される前提だが、prompt 未発火で番を跨ぐ場合の stale を防ぐ。
-            self.pending_target = None;
             self.pending_search.set(None);
         }
         // 全行動に優先して特性「ていさつしれい」(drakloak) を使う (仕様 共通行動 / U1 / V1)。
@@ -2094,6 +2098,32 @@ mod tests {
             .expect("action");
         assert!(matches!(a, ActionDto::PlayCard { entity_id, .. } if entity_id == EntityId(81)));
         assert_eq!(bot.pending_target, Some(40), "ボスの的を pending_target に");
+    }
+
+    /// round 74: 選び方が 1 通りの対象選択 (相手のベンチが 1 匹のボスの指令 / 土台が 1 匹のふしぎなアメ) は
+    /// サーバが尋ねない。その行動のために立てた的が問いの来ないまま残ると、同じ番の次の対象選択 (カースドボム等)
+    /// を取り違える。次の行動を選ぶ時点で前の行動の問いはすべて終わっているので、残った的は捨てる。
+    #[test]
+    fn prompt_targets_of_the_previous_action_do_not_carry_over() {
+        let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
+        let mut r = rng();
+        let s = state_with("me", crate::bots::testutil::empty_player());
+        let _ = bot
+            .choose_action(&request_with(s.clone(), vec![ActionDto::EndTurn]), &mut r)
+            .expect("action");
+        bot.pending_target = Some(40);
+        bot.pending_rare_candy = true;
+        bot.pending_cursed_random = true;
+        let a = bot
+            .choose_action(&request_with(s, vec![ActionDto::EndTurn]), &mut r)
+            .expect("action");
+        assert_eq!(a, ActionDto::EndTurn);
+        assert_eq!(
+            bot.pending_target, None,
+            "同じ番でも前の行動の的は持ち越さない"
+        );
+        assert!(!bot.pending_rare_candy);
+        assert!(!bot.pending_cursed_random);
     }
 
     #[test]
