@@ -59,7 +59,7 @@ Reply to `subscribe`. The signal that the match is starting.
 ```json
 {
   "type": "subscribed",
-  "protocol_version": "0.1.0",
+  "protocol_version": "1.0.0",
   "match_id": "m-0001",
   "your_player": "p1",
   "server_current_seq": 0,

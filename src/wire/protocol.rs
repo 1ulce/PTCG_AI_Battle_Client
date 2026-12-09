@@ -10,8 +10,15 @@ use crate::wire::action::ActionDto;
 use crate::wire::event::EventDto;
 use crate::wire::state::{EntityDto, StateDto};
 
-/// プロトコルバージョン。
-pub const PROTOCOL_VERSION: &str = "0.1.0";
+/// プロトコルバージョン (Semantic Versioning。上流の `PROTOCOL_VERSION` と同じ値)。
+pub const PROTOCOL_VERSION: &str = "1.0.0";
+
+/// サーバの `protocol_version` が、このクライアントと同じメジャー版か (メジャー版が違えば互換が壊れている)。
+#[must_use]
+pub fn same_major_version(server_version: &str) -> bool {
+    let major = |v: &str| v.split('.').next().unwrap_or_default().trim().to_string();
+    major(server_version) == major(PROTOCOL_VERSION)
+}
 
 // ============================================================================
 // 共通サブ型
@@ -471,9 +478,17 @@ mod tests {
     }
 
     #[test]
+    fn same_major_version_compares_only_the_major_part() {
+        assert!(same_major_version("1.0.0"));
+        assert!(same_major_version("1.4.2"));
+        assert!(!same_major_version("0.1.0"));
+        assert!(!same_major_version("2.0.0"));
+    }
+
+    #[test]
     fn server_subscribed_roundtrip() {
         let msg = ServerMessage::Subscribed(SubscribedMsg {
-            protocol_version: "0.1.0".to_string(),
+            protocol_version: PROTOCOL_VERSION.to_string(),
             match_id: "m-1".to_string(),
             your_player: WirePlayer::P1,
             server_current_seq: 0,

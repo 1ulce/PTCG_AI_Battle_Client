@@ -732,6 +732,15 @@ fn handle_server_msg(
             // 再接続に要る match_id / session_token を控える (再接続時は最新値で上書き)。
             state.match_id.clone_from(&s.match_id);
             state.session_token.clone_from(&s.session_token);
+            // メジャー版が違うサーバとは互換が壊れている (知らない形のメッセージで止まりうる)。切らずに知らせる。
+            if !ptcg_dragapult_bots::wire::protocol::same_major_version(&s.protocol_version) {
+                let client_version = ptcg_dragapult_bots::wire::protocol::PROTOCOL_VERSION;
+                eprintln!(
+                    "[connect] warning: server protocol_version {} differs from this client ({client_version}) \
+                     in the major version. Update the client (https://github.com/1ulce/PTCG_AI_Battle_Client).",
+                    s.protocol_version
+                );
+            }
             // 要約表示・勝敗判定に要る自分の手番 / 対戦相手を控える。
             state.your_player = Some(s.your_player);
             state.opponent.clone_from(&s.opponent.ai_id);
