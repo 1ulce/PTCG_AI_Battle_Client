@@ -41,17 +41,17 @@
     "file": "client/choice/choose_first_or_second/002.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p2"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "client/choice/choose_first_or_second/003.json",
-    "game": 1,
+    "game": 0,
     "game_turn": 0,
     "scenario": "persona",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -104,8 +104,8 @@
     "file": "client/choice/choose_initial_active/003.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
-    "seat": "p2"
+    "scenario": "concede",
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -375,8 +375,8 @@
     "file": "client/choice/place_initial_bench/003.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
-    "seat": "p2"
+    "scenario": "concede",
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/wire/scenario.yaml",
@@ -462,11 +462,21 @@
   {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/pong/001.json",
+    "game": 0,
+    "game_turn": 5,
+    "note": "応答待ちの request に答える前に送った pong (サーバは読み飛ばす)",
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
     "file": "client/response/concede/001.json",
     "game": 0,
-    "game_turn": 1,
-    "note": "concede は legal_actions に入らないので、サーバは illegal_action を返し end_turn を選んだものとして進む",
-    "scenario": "quirks",
+    "game_turn": 5,
+    "note": "投了 (concede は legal_actions に無いが、自分の番の request にはいつでも返せる。相手の勝ちで終局)",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -547,6 +557,16 @@
     "file": "client/response/play_card/003.json",
     "game": 0,
     "game_turn": 3,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/response/play_card/invalid-001.json",
+    "game": 0,
+    "game_turn": 1,
+    "note": "合法手に無い行動 (存在しないカードを出す play_card)。サーバは illegal_action を返し end_turn を選んだものとして進む",
     "scenario": "quirks",
     "seat": "p1"
   },
@@ -683,6 +703,16 @@
     "game": 0,
     "game_turn": 19,
     "scenario": "wire-actions",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "client/resync/001.json",
+    "game": 0,
+    "game_turn": 5,
+    "note": "応答待ちの request に答える前に送った resync (サーバは範囲の event を replayed: true で送り直す)",
+    "scenario": "quirks",
     "seat": "p1"
   },
   {
@@ -869,6 +899,42 @@
   {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/checkup/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/checkup/002.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/checkup/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/checkup/replayed-001.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/coin_flip/001.json",
     "game": 0,
     "scenario": "quirks",
@@ -887,7 +953,7 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/coin_flip/003.json",
     "game": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -964,7 +1030,7 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/decide_first_player/003.json",
     "game": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -1071,8 +1137,8 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/game_end/003.json",
     "game": 0,
-    "game_turn": 15,
-    "scenario": "persona",
+    "game_turn": 5,
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -1096,7 +1162,7 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/game_start/003.json",
     "game": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -1537,7 +1603,7 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/mulligan/003.json",
     "game": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -1780,7 +1846,7 @@
     "file": "server/event/setup_complete/003.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   },
   {
@@ -1813,6 +1879,42 @@
   {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_end/001.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_end/002.json",
+    "game": 0,
+    "game_turn": 1,
+    "scenario": "quirks",
+    "seat": "p2"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_end/003.json",
+    "game": 0,
+    "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_end/replayed-001.json",
+    "game": 0,
+    "game_turn": 5,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/turn_start/001.json",
     "game": 0,
     "game_turn": 1,
@@ -1834,6 +1936,15 @@
     "file": "server/event/turn_start/003.json",
     "game": 0,
     "game_turn": 2,
+    "scenario": "quirks",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/dragapult-ex.yaml",
+    "deck_p2": "decks/dragapult-ex.yaml",
+    "file": "server/event/turn_start/replayed-001.json",
+    "game": 0,
+    "game_turn": 5,
     "scenario": "quirks",
     "seat": "p1"
   },
@@ -1906,17 +2017,17 @@
     "file": "server/prompt/choose_first_or_second/002.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p2"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/prompt/choose_first_or_second/003.json",
-    "game": 1,
+    "game": 0,
     "game_turn": 0,
     "scenario": "persona",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -1969,8 +2080,8 @@
     "file": "server/prompt/choose_initial_active/003.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
-    "seat": "p2"
+    "scenario": "concede",
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -2239,8 +2350,8 @@
     "file": "server/prompt/place_initial_bench/003.json",
     "game": 0,
     "game_turn": 0,
-    "scenario": "persona",
-    "seat": "p2"
+    "scenario": "concede",
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/wire/scenario.yaml",
@@ -2380,7 +2491,7 @@
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/subscribed/003.json",
     "game": 0,
-    "scenario": "persona",
+    "scenario": "concede",
     "seat": "p1"
   }
 ]

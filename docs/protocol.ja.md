@@ -41,7 +41,7 @@ bot を書くために必要な「サーバと交わす JSON の形」を、**�
 | AI → SV | `choice` | `prompt` への応答 |
 | SV → AI | `ping` | 死活確認 |
 | AI → SV | `pong` | 死活応答 |
-| AI → SV | `resync` | wire の型には定義がある (`missing_from`, `missing_to`) が、いまのサーバは何もしない。取りこぼした event は `subscribe` + `from_seq` の再接続で取り直す |
+| AI → SV | `resync` | `missing_from`〜`missing_to` の event を `replayed: true` で送り直してもらう。サーバが応答を待っている最中にも送れる (protocol 1.1.0 から) |
 | SV → AI | `error` | エラー通知 |
 
 bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_end) / `ping`** の 4 つです。
@@ -57,7 +57,7 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 ```json
 {
   "type": "subscribed",
-  "protocol_version": "1.0.0",
+  "protocol_version": "1.1.0",
   "match_id": "m-0001",
   "your_player": "p1",
   "server_current_seq": 0,
@@ -317,6 +317,8 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 
 `last_seen_seq` は最後に受信した event の seq (簡易実装では `0` でよい)。
 
+いまのサーバは `ping` を送りません。`pong` は、サーバが応答を待っている最中に届いても読み飛ばされます。
+
 ---
 
 ## 5. state スキーマ
@@ -427,7 +429,7 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `use_attack` | `attack_index`, `from_bench`? | バトル場のワザ (エネ条件はサーバ確認済み)。下記 |
 | `end_turn` | — | 番を終える |
 | `discard_fossil` | `entity_id` | 場の化石を任意トラッシュ |
-| `concede` | — | 投了 |
+| `concede` | — | 投了。`legal_actions` には載らないが、自分の番の `request` にはいつでも返せる。相手の勝ち (`reason: "Concession"`) で終局する。protocol 1.1.0 から |
 
 `target` (`play_card` 等の対象) は `kind` 付きオブジェクト:
 
@@ -542,7 +544,7 @@ prompt が来て、選んだカードは `for_pokemon` のポケモンにつき�
 | `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
 | `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
 | `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
-| `turn_end` / `checkup` | — | | `take_prize` | `player`, `entity` |
+| `turn_end` / `checkup` (`checkup` はポケモンチェックの始まり、`turn_end` は次の番に移る直前。1.1.0 から) | — | | `take_prize` | `player`, `entity` |
 | `internal` | `name` (粗粒度通知) | | `apply_status` / `remove_status` | `entity`, `status` |
 | `live_caught_up` | — (再接続の再生終了) | | `coin_flip` | `purpose`, `result` |
 | | | | `game_end` | `winner`?, `reason` |

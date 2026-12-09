@@ -1,7 +1,7 @@
 {
   "type": "error",
   "code": "invalid_deck",
-  "message": "invalid decklist: resolve: unknown card slug `no-such-card`",
+  "message": "invalid decklist: unknown card slug `no-such-card`",
   "fatal": true,
   "deck_errors": [
     {

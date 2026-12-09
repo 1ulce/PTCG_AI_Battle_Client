@@ -9,7 +9,7 @@
   "state": {
     "turn": 0,
     "phase": "turn_start",
-    "active_player": "me",
+    "active_player": "opp",
     "me": {
       "bench": [],
       "hand": [],

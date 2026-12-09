@@ -1,5 +1,5 @@
 {
-  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.0.0). Do not edit by hand.",
+  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.1.0). Do not edit by hand.",
   "$defs": {
     "Action": {
       "description": "アクティブプレイヤーが Main で選ぶアクション。",

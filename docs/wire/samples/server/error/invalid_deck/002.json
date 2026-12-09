@@ -1,7 +1,7 @@
 {
   "type": "error",
   "code": "invalid_deck",
-  "message": "invalid decklist: illegal deck: [WrongSize { actual: 17, expected: 60 }, DuplicateExceeded { name: \"ハイパーボール\", cards: [CardId(2014)], count: 5 }, AceSpecConflict { count: 2 }]",
+  "message": "invalid decklist: deck has 17 cards (expected 60); 5 cards named ハイパーボール (ultra-ball), more than the limit; 2 ACE SPEC cards (only 1 allowed)",
   "fatal": true,
   "deck_errors": [
     {

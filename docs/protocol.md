@@ -43,7 +43,7 @@ Every message is identified by its `type` field (snake_case).
 | AI → SV | `choice` | Reply to a `prompt` |
 | SV → AI | `ping` | Liveness check |
 | AI → SV | `pong` | Liveness reply |
-| AI → SV | `resync` | Defined in the wire types (`missing_from`, `missing_to`), but the server does not act on it today. To recover missed events, reconnect with `subscribe` + `from_seq` |
+| AI → SV | `resync` | Ask the server to send events `missing_from`..=`missing_to` again (`replayed: true`). Can be sent while the server waits for your answer (since protocol 1.1.0) |
 | SV → AI | `error` | Error notification |
 
 At minimum a bot must handle these four: **`request` / `prompt` / `event`(game_end) / `ping`**.
@@ -59,7 +59,7 @@ Reply to `subscribe`. The signal that the match is starting.
 ```json
 {
   "type": "subscribed",
-  "protocol_version": "1.0.0",
+  "protocol_version": "1.1.0",
   "match_id": "m-0001",
   "your_player": "p1",
   "server_current_seq": 0,
@@ -322,6 +322,7 @@ Which one to fill in per `kind` is in [§7](#7-prompts-promptdto-and-responses).
 ```
 
 `last_seen_seq` is the seq of the last event you received (`0` is fine for a simple implementation).
+The current server does not send `ping`; a `pong` is ignored, even while the server waits for your answer.
 
 ---
 
@@ -434,7 +435,7 @@ Each element of `legal_actions` / `response.action`. Identified by `id` (snake_c
 | `use_attack` | `attack_index`, `from_bench`? | An attack of the active Pokémon (energy requirement already checked by the server). See below |
 | `end_turn` | — | End your turn |
 | `discard_fossil` | `entity_id` | Optionally discard a fossil in play |
-| `concede` | — | Concede |
+| `concede` | — | Concede. Not listed in `legal_actions`, but you can answer any `request` on your turn with it; the match ends with the opponent winning (`reason: "Concession"`). Since protocol 1.1.0 |
 
 `target` (the target of `play_card`, etc.) is an object with a `kind`:
 
@@ -556,7 +557,7 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
 | `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
 | `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
 | `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
-| `turn_end` / `checkup` | — | | `take_prize` | `player`, `entity` |
+| `turn_end` / `checkup` (`checkup`: start of Pokémon Checkup; `turn_end`: just before the next turn; since 1.1.0) | — | | `take_prize` | `player`, `entity` |
 | `internal` | `name` (coarse notification) | | `apply_status` / `remove_status` | `entity`, `status` |
 | `live_caught_up` | — (end of reconnect replay) | | `coin_flip` | `purpose`, `result` |
 | | | | `game_end` | `winner`?, `reason` |

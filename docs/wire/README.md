@@ -30,7 +30,7 @@ The samples come from real games played on the server with fixed decks, bots and
 games (a rejected deck, an illegal action / choice, reconnecting) produced through the same server code paths.
 
 Kinds that have no sample because the current server never sends them: `ping`, the error codes `unknown_request_id` /
-`from_seq_too_large` / `invalid_session_token` / `internal_error`, the events `turn_end` / `checkup`, and the prompts
+`from_seq_too_large` / `invalid_session_token` / `internal_error`, and the prompts
 `attach_energy_to` / `discard_from_attached` / `reorder_cards`. They stay in the schema (the types exist), but a client does not
 need to expect them today.
 

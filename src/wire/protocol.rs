@@ -11,7 +11,7 @@ use crate::wire::event::EventDto;
 use crate::wire::state::{EntityDto, StateDto};
 
 /// プロトコルバージョン (Semantic Versioning。上流の `PROTOCOL_VERSION` と同じ値)。
-pub const PROTOCOL_VERSION: &str = "1.0.0";
+pub const PROTOCOL_VERSION: &str = "1.1.0";
 
 /// サーバの `protocol_version` が、このクライアントと同じメジャー版か (メジャー版が違えば互換が壊れている)。
 #[must_use]

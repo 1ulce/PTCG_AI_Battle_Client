@@ -14,7 +14,7 @@
     "active_player": "me",
     "me": {
       "active": {
-        "entity_id": 63,
+        "entity_id": 2,
         "card": "dreepy",
         "stage": "basic",
         "evolution_stack": [],
@@ -29,27 +29,27 @@
       "bench": [],
       "hand": [
         {
-          "entity_id": 111,
-          "card": "boss-s-orders"
+          "entity_id": 39,
+          "card": "crispin"
         },
         {
-          "entity_id": 90,
-          "card": "buddy-buddy-poffin"
+          "entity_id": 58,
+          "card": "psychic-energy"
         },
         {
-          "entity_id": 104,
-          "card": "poke-pad"
+          "entity_id": 43,
+          "card": "night-stretcher"
         },
         {
-          "entity_id": 91,
-          "card": "buddy-buddy-poffin"
+          "entity_id": 28,
+          "card": "rare-candy"
         },
         {
-          "entity_id": 76,
-          "card": "dusknoir"
+          "entity_id": 14,
+          "card": "dusclops"
         },
         {
-          "entity_id": 66,
+          "entity_id": 8,
           "card": "drakloak"
         }
       ],
@@ -59,32 +59,32 @@
       "prizes": [],
       "energy_attached_this_turn": false,
       "supporter_played_this_turn": false,
-      "mulligan_count": 1,
+      "mulligan_count": 0,
       "had_ko_last_turn": false
     },
     "opp": {
       "bench": [],
       "hand": [
         {
-          "entity_id": 17
+          "entity_id": 103
         },
         {
-          "entity_id": 18
+          "entity_id": 64
         },
         {
-          "entity_id": 11
+          "entity_id": 95
         },
         {
-          "entity_id": 3
+          "entity_id": 106
         },
         {
-          "entity_id": 2
+          "entity_id": 101
         },
         {
-          "entity_id": 24
+          "entity_id": 73
         },
         {
-          "entity_id": 1
+          "entity_id": 78
         }
       ],
       "deck_size": 53,

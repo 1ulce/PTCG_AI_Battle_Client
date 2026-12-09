@@ -30,7 +30,7 @@
 再接続) をサーバと同じ経路で起こしたものから取っています。
 
 今のサーバが送らないため見本が無い種類: `ping`、エラーの `unknown_request_id` / `from_seq_too_large` /
-`invalid_session_token` / `internal_error`、event の `turn_end` / `checkup`、prompt の `attach_energy_to` /
+`invalid_session_token` / `internal_error`、prompt の `attach_energy_to` /
 `discard_from_attached` / `reorder_cards`。型はあるので schema には残っていますが、今のところクライアントが待ち受ける必要はありません。
 
 `tests/wire_samples.rs` が、全見本をこのクライアントの型で読めて、書き戻すと同じ JSON になることを確かめます。
