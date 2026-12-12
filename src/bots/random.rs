@@ -11,7 +11,9 @@ use rand::seq::SliceRandom;
 use rand::Rng;
 use rand_chacha::ChaCha20Rng;
 
-use super::{pick_random_energy_units, pick_random_subset, BotPolicy, PromptChoice};
+use super::{
+    energy_target_indices, pick_random_energy_units, pick_random_subset, BotPolicy, PromptChoice,
+};
 
 /// 一様ランダム方策。
 pub struct RandomPolicy;
@@ -142,16 +144,20 @@ pub fn random_prompt_choice(p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoic
         PromptDto::PeekAndReorder { peeked, .. } => peeked.clone(),
         // 候補のエネルギーから min..=max 枚を無作為に選ぶ (候補が上限より多いとき、全部選ぶと
         // 無効な選択になる: delibird ハッピープレゼント「3枚まで」に手札の基本エネ 4 枚以上)。
-        // つける先がいなければ何も選べない。
+        // つける先が無いエネルギー (つける先がいない / 場のエネルギーのつけ替えで、つける先がいまのホストだけ) は
+        // 選べない。
         PromptDto::AssignEnergyToTargets {
             energies,
             pokemon_eligible,
         } => {
-            if pokemon_eligible.is_empty() {
-                vec![]
-            } else {
-                pick_random_subset(rng, energies, p.min, p.max)
-            }
+            let assignable: Vec<u32> = energies
+                .iter()
+                .copied()
+                .filter(|e| {
+                    !energy_target_indices(*e, pokemon_eligible, p.state.as_ref()).is_empty()
+                })
+                .collect();
+            pick_random_subset(rng, &assignable, p.min, p.max)
         }
     };
 
@@ -215,16 +221,20 @@ pub fn random_prompt_choice(p: &PromptMsg, rng: &mut ChaCha20Rng) -> PromptChoic
         _ => None,
     };
 
-    // AssignEnergyToTargets — counts[i] = pokemon_eligible index 0 に集中
+    // AssignEnergyToTargets — counts[i] = そのエネルギーのつけ先のうち最初のもの (いまのホストを除く)
     let counts = if let PromptDto::AssignEnergyToTargets {
         pokemon_eligible, ..
     } = &p.kind
     {
-        if pokemon_eligible.is_empty() {
-            vec![]
-        } else {
-            vec![0u8; selected.len()]
-        }
+        selected
+            .iter()
+            .map(|e| {
+                energy_target_indices(*e, pokemon_eligible, p.state.as_ref())
+                    .first()
+                    .copied()
+                    .unwrap_or(0)
+            })
+            .collect()
     } else {
         counts
     };
@@ -363,6 +373,68 @@ mod tests {
             random_prompt_choice(&p, &mut r).selected.is_empty(),
             "つける先がいなければ選ばない"
         );
+    }
+
+    /// 場のエネルギーのつけ替え (delcatty-2 等): エネルギーを、いまついているポケモン (盤面から分かる) には
+    /// 割り当てない (サーバの検証ではじかれて選び直しになり、繰り返すと内部エラーの引き分け)。つける先が
+    /// いまのホストしか無いエネルギーは選ばない。
+    #[test]
+    fn random_assign_energy_avoids_each_energys_current_host() {
+        use super::super::testutil::{empty_player, in_play, prompt_with_state, state_with};
+        use crate::wire::state::EntityDto;
+        let energy = |id| EntityDto {
+            entity_id: id,
+            card: None,
+        };
+        // 20 (バトル場) に 10, 11、21 (ベンチ) に 12
+        let mut active = in_play(20, "forretress-2");
+        active.energy_attached = vec![energy(10), energy(11)];
+        let mut bench = in_play(21, "pineco");
+        bench.energy_attached = vec![energy(12)];
+        let mut me = empty_player();
+        me.active = Some(active);
+        me.bench = vec![bench];
+        let mut p = prompt_with_state(
+            PromptDto::AssignEnergyToTargets {
+                energies: vec![10, 11, 12],
+                pokemon_eligible: vec![20, 21],
+            },
+            state_with("me", me.clone()),
+        );
+        p.min = 1;
+        p.max = 3;
+        let mut r = rng();
+        for _ in 0..64 {
+            let c = random_prompt_choice(&p, &mut r);
+            assert!(
+                !c.selected.is_empty() && c.selected.len() <= 3,
+                "{:?}",
+                c.selected
+            );
+            for (e, i) in c.selected.iter().zip(&c.counts) {
+                let target = [20, 21][usize::from(*i)];
+                let host = if *e == 12 { 21 } else { 20 };
+                assert_ne!(
+                    target, host,
+                    "エネルギー {e} をいまのホストに割り当てない: {:?} {:?}",
+                    c.selected, c.counts
+                );
+            }
+        }
+        // つける先がいまのホストしか無いエネルギーは選ばない
+        let mut p = prompt_with_state(
+            PromptDto::AssignEnergyToTargets {
+                energies: vec![10, 12],
+                pokemon_eligible: vec![20],
+            },
+            state_with("me", me),
+        );
+        p.min = 0;
+        p.max = 2;
+        for _ in 0..16 {
+            let c = random_prompt_choice(&p, &mut r);
+            assert!(c.selected.iter().all(|e| *e == 12), "{:?}", c.selected);
+        }
     }
 
     /// PickAmountFromEach は sources と同じ長さの counts を返し、各 counts[i] は sources[i] の個数以下、

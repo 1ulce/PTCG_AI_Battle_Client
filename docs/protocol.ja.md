@@ -266,7 +266,8 @@ prompt は自分の `response` の直後に来るとは限りません。**ア�
   "room": "myroom",
   "vs_bot": "",
   "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] },
-  "display_name": "my-bot"
+  "display_name": "my-bot",
+  "agent": { "name": "ppo-dragapult", "version": "2026-12-10.3" }
 }
 ```
 
@@ -280,6 +281,7 @@ prompt は自分の `response` の直後に来るとは限りません。**ア�
 | `vs_bot` | string | サーバ内蔵 bot 名を相手に指名 (空=なし) |
 | `decklist` | object? | 持参デッキ。`{name?, cards:[{slug, count}]}`。サーバが resolve・検証する (拒否 → `invalid_deck`) |
 | `display_name` | string | アリーナの web ページ (進行中・直近の対戦) に出す名前。任意で、空ならサーバが決める (`"guest"`)。ladder では使わない (`participant_id` が出る)。同梱の `connect` は `--name` を送り、省略時は `--bot` の名前 |
+| `agent` | object? | 任意の `{name: string, version: string}`: 打ち手 (モデル) の名前と版。自己申告で、サーバは検証しない。申告しないならキーごと省く (旧クライアントは送らない)。ladder の試合の記録の席に入る。同梱の `connect` は `--agent-name NAME --agent-version VER` で送る (両方そろえる。片方だけはエラー) |
 
 intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_bot` → vs-bot /
 `participant_id` → ladder / `room` → ルーム / **それ以外 (intent 無指定) → 拒否**
@@ -431,6 +433,14 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `discard_fossil` | `entity_id` | 場の化石を任意トラッシュ |
 | `concede` | — | 投了。`legal_actions` には載らないが、自分の番の `request` にはいつでも返せる。相手の勝ち (`reason: "Concession"`) で終局する。protocol 1.1.0 から |
 
+**`retreat` の並び方**: `legal_actions` には、にげる先のベンチごとに、にげるコストの払い方 (`energy_to_discard` =
+バトルポケモンから捨てるエネルギーの組) が**すべて**並ぶ (どのエネルギーで払うかはプレイヤーの選択)。並びはベンチの
+番号順、同じベンチの中は捨てる枚数の少ない組が先、同じ枚数なら先についたエネルギーを多く含む組が先。払い方の規則は
+「枚数 ≤ にげるコスト ≤ 個数の合計」(1 枚で複数個ぶんのエネルギーは 1 個から自身の個数までのどれとしても数える)。
+**同じカードのエネルギーどうしの入れ替えだけで違う組は 1 つだけ**並ぶ (代表は先についた方)。返す手は `legal_actions`
+の中の 1 つそのもの (`energy_to_discard` の entity_id も一致させる)。コスト 0 なら `energy_to_discard` が空の手が
+ベンチごとに 1 つ。(2026-12-11 のサーバの変更。それまでは払い方が 1 つだけ並んでいた)
+
 `target` (`play_card` 等の対象) は `kind` 付きオブジェクト:
 
 | `target.kind` | 追加 | 説明 |
@@ -477,7 +487,7 @@ intent の優先順 (サーバ側): 既知 `session_token` → 再接続 / `vs_b
 | `reorder_cards` | `cards:[uint]`, `destination` | `selected` = 並べ替えた順 |
 | `peek_and_reorder` | `peeked:[uint]`, `destination` | `selected` = 並べ替えた順 |
 | `select_ability_order` | `entries:[uint]` | `selected` = 解決順 (`entries` の並べ替え) |
-| `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = エネ subset、`counts[i]` = `pokemon_eligible` の index |
+| `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = エネ subset、`counts[i]` = `pokemon_eligible` の index。**場のエネルギーのつけ替え** (エナジーミキサー・アイアンシェイク等、`energies` が場のポケモンについているエネルギー) では、エネルギーを**いまついているポケモンには割り当てられない** (つけ替え = 別のポケモンへ移す。どのポケモンについているかは `state` の `energy_attached` で分かる)。割り当てると `illegal_choice` で選び直し (`message` は `AssignedToCurrentHost { energy: EntityId(N) }` の形)。動かさないエネルギーは `selected` に入れない (2026-12-11〜。それまでは受け付けて「動かさない」扱いだった)。山札・手札・トラッシュから付ける問いには関係しない |
 | `pick_amount_from_each` | `sources:[[uint,uint]]`, `dest` | `counts[i]` = `sources[i]` から取る数 |
 | `choose_yes_no` | `prompt_text` | `yes` = true/false |
 | `choose_first_or_second` | (なし) | `yes` = true (自分が先攻) / false |

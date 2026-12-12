@@ -176,6 +176,7 @@ intent 無指定の接続はサーバに拒否されます (相手無指定の�
 | `--log-dir DIR` | `target/matches` | 棋譜の保存先 (常時保存。下記参照) |
 | `--room` / `--vs` / `--participant-id` 他 | — | 上記 intent |
 | `--name NAME` | `--bot` の名前 | アリーナの web ページ (進行中・直近の対戦) に出す表示名。ladder では使わない |
+| `--agent-name NAME --agent-version VER` | (なし) | 打ち手 (モデル) の名前と版の自己申告。`subscribe.agent` で送り、ladder の試合の記録に入る。両方そろえて指定 |
 
 `connect --help` でも一覧できます。
 

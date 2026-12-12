@@ -102,6 +102,13 @@ impl PendingSearch {
     pub fn mark_okunote_yes_given(&mut self) {
         self.okunote_yes_given = true;
     }
+
+    /// ニャースexを出したアクションが終わった (次のアクションを選ぶ): おくのてキャッチの yes/no はそのアクションの
+    /// 中でしか出ないので、yes と答える権利を消す。wire の prompt は出所を持たないので、残すとあとの別のカードの
+    /// yes/no (相手のマチスの取引の「のぞむか」等) を おくのてキャッチ と取り違える。記録 (`source`) は残す。
+    pub fn expire_okunote_yes(&mut self) {
+        self.okunote_yes_given = true;
+    }
 }
 
 /// 直前に出したカードがニャースex (おくのてキャッチの対象を決める `pending_search` が
@@ -133,6 +140,31 @@ pub fn build(name: &str, cards: &CardFacts) -> Option<Box<dyn BotPolicy>> {
         "dragapult-yopifutto" => Some(Box::new(DragapultYopifuttoBot::new(cards.clone()))),
         _ => None,
     }
+}
+
+/// `AssignEnergyToTargets` で、エネルギー `energy` をつけられる先 (`pokemon_eligible` の番号)。場のエネルギーの
+/// つけ替え (delcatty-2 等) では、そのエネルギーがいまついているポケモンを除く: つけ替えではないので、サーバの
+/// 検証がはじく (上流エンジンの `PromptKind::energy_targets` と同じ規則)。ホストは通信の問いに載らないので盤面
+/// `state` から引く。盤面が無い (古いサーバ) か、エネルギーが場に無い (山札・手札から付ける) なら全部。
+#[must_use]
+pub fn energy_target_indices(
+    energy: u32,
+    pokemon_eligible: &[u32],
+    state: Option<&StateDto>,
+) -> Vec<u8> {
+    let host = state.and_then(|s| {
+        [&s.me, &s.opp]
+            .into_iter()
+            .flat_map(|v| v.active.iter().chain(v.bench.iter()))
+            .find(|p| p.energy_attached.iter().any(|e| e.entity_id == energy))
+            .map(|p| p.entity_id)
+    });
+    pokemon_eligible
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| Some(**p) != host)
+        .filter_map(|(i, _)| u8::try_from(i).ok())
+        .collect()
 }
 
 /// プールから `[min, max]` 枚をランダムに選ぶ (重複なし)。

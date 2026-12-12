@@ -103,6 +103,7 @@ cargo run --release --bin connect -- --server wss://arena.ptcgtools.com \
 `--room ID`=プライベートルーム / `--vs NAME`=内蔵 bot 相手 /
 `--participant-id ID --auth-token TOK [--bucket B]`=ladder。
 `--name NAME` で web に出す表示名 (subscribe.display_name、省略時は `--bot` の名前)。
+`--agent-name NAME --agent-version VER` で打ち手 (モデル) の名前と版を自己申告 (subscribe.agent、両方そろえて指定)。
 **intent 無指定 (= かつての open / 相手無指定の先着ペア) はサーバが拒否する**ので明示が必要
 (2026-06 廃止、`run()` のガードでも弾く)。各接続が `--deck` を持参 (非対称デッキ可)。
 

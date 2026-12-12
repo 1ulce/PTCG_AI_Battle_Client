@@ -276,6 +276,24 @@
         }
       ]
     },
+    "AgentInfo": {
+      "description": "打ち手 (モデル) の名前と版 (`subscribe.agent`)。クライアントの自己申告。",
+      "properties": {
+        "name": {
+          "description": "モデルの名前 (例: `ppo-dragapult`)。",
+          "type": "string"
+        },
+        "version": {
+          "description": "モデルの版 (例: 学習の世代やコミット)。",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
     "ChoiceMsg": {
       "properties": {
         "branch_index": {
@@ -418,6 +436,17 @@
     },
     "SubscribeMsg": {
       "properties": {
+        "agent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "接続してきた打ち手 (モデル) の名前と版。クライアントの自己申告で、サーバは検証しない。\nladder の試合の原本 (bot-match-original-v1) の `game.seats.{1,2}.agent` に入る。\n旧クライアント / 未申告は None (書き出さない)。"
+        },
         "auth_token": {
           "default": "",
           "description": "登録時に発行された認証トークン (平文)。サーバ側でハッシュして `secret_hash` と照合。",

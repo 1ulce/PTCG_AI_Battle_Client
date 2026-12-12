@@ -272,7 +272,8 @@ Sent first after connecting. Its **intent** routes you into a match.
   "room": "myroom",
   "vs_bot": "",
   "decklist": { "name": "Dragapult ex", "cards": [ { "slug": "dragapult-ex", "count": 3 } ] },
-  "display_name": "my-bot"
+  "display_name": "my-bot",
+  "agent": { "name": "ppo-dragapult", "version": "2026-12-10.3" }
 }
 ```
 
@@ -286,6 +287,7 @@ Sent first after connecting. Its **intent** routes you into a match.
 | `vs_bot` | string | Names a built-in server bot as the opponent (empty = none) |
 | `decklist` | object? | BYO deck. `{name?, cards:[{slug, count}]}`. The server resolves and validates it (rejection → `invalid_deck`) |
 | `display_name` | string | Name shown on the arena web page (live / recent matches). Optional; if empty the server picks one (`"guest"`). Not used for ladder (`participant_id` is shown instead). The bundled `connect` sends `--name`, defaulting to the `--bot` name |
+| `agent` | object? | Optional `{name: string, version: string}`: the name and version of the playing agent (model). Self-reported, not verified by the server. Omit the key when you do not declare it (older clients never send it). Recorded in the seat of the ladder match record. The bundled `connect` sends it with `--agent-name NAME --agent-version VER` (both together; giving only one is an error) |
 
 Intent priority (server side): known `session_token` → reconnect / `vs_bot` → vs-bot /
 `participant_id` → ladder / `room` → room / **otherwise (no intent) → rejected**
@@ -437,6 +439,15 @@ Each element of `legal_actions` / `response.action`. Identified by `id` (snake_c
 | `discard_fossil` | `entity_id` | Optionally discard a fossil in play |
 | `concede` | — | Concede. Not listed in `legal_actions`, but you can answer any `request` on your turn with it; the match ends with the opponent winning (`reason: "Concession"`). Since protocol 1.1.0 |
 
+**How `retreat` is listed**: `legal_actions` lists, for each Benched Pokémon to retreat to, **every** way of paying the
+Retreat Cost (`energy_to_discard` = the set of Energy discarded from the Active Pokémon; which Energy pays is the player's
+choice). Order: by bench index; within one bench slot, sets with fewer cards first; with the same number of cards, sets
+containing more of the earlier-attached Energy first. A valid set satisfies "cards ≤ Retreat Cost ≤ total units" (an
+Energy that provides several units counts as any number from 1 up to its own units). **Sets that differ only by swapping
+Energy cards with the same card name are listed once** (the earlier-attached one represents them). Answer with one of the
+`legal_actions` exactly (including the entity_ids in `energy_to_discard`). With a Retreat Cost of 0 there is one action
+per bench slot with an empty `energy_to_discard`. (Server change of 2026-12-11; earlier only one way of paying was listed.)
+
 `target` (the target of `play_card`, etc.) is an object with a `kind`:
 
 | `target.kind` | Extra | Description |
@@ -484,7 +495,7 @@ The mapping from each `prompt.kind` to its fields and to the fields you fill in 
 | `reorder_cards` | `cards:[uint]`, `destination` | `selected` = the reordered order |
 | `peek_and_reorder` | `peeked:[uint]`, `destination` | `selected` = the reordered order |
 | `select_ability_order` | `entries:[uint]` | `selected` = resolution order (a permutation of `entries`) |
-| `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = energy subset, `counts[i]` = index into `pokemon_eligible` |
+| `assign_energy_to_targets` | `energies:[uint]`, `pokemon_eligible:[uint]` | `selected` = energy subset, `counts[i]` = index into `pokemon_eligible`. When **moving Energy that is already in play** (`energies` are attached to Pokémon in play, e.g. Energy Mixer / Iron Shake), an Energy **may not be assigned to the Pokémon it is currently attached to** (moving means to another Pokémon; which Pokémon it is on is visible in `state` → `energy_attached`). Doing so gets `illegal_choice` and the prompt is sent again (`message` looks like `AssignedToCurrentHost { energy: EntityId(N) }`). Leave Energy you do not move out of `selected` (since 2026-12-11; before that, such an assignment was accepted as "not moved"). Does not apply to attaching from the deck / hand / discard pile |
 | `pick_amount_from_each` | `sources:[[uint,uint]]`, `dest` | `counts[i]` = amount taken from `sources[i]` |
 | `choose_yes_no` | `prompt_text` | `yes` = true/false |
 | `choose_first_or_second` | (none) | `yes` = true (you go first) / false |

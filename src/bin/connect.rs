@@ -23,7 +23,7 @@
 //! ```text
 //! connect --server wss://arena.ptcgtools.com (--room ID | --vs NAME | --participant-id ID --auth-token TOK) \
 //!         --bot dragapult-takeuchi --deck decks/dragapult-ex.yaml [--games N] [--seed S] \
-//!         [--name NAME] [--cards-dir data/pokemon-card-data/cards]
+//!         [--name NAME] [--agent-name NAME --agent-version VER] [--cards-dir data/pokemon-card-data/cards]
 //! ```
 //!
 //! intent (接続ごと、いずれか必須):
@@ -49,8 +49,8 @@ use ptcg_dragapult_bots::deck::DeckList;
 use ptcg_dragapult_bots::transport::{TransportError, WsClient};
 use ptcg_dragapult_bots::wire::event::{EventDto, WirePlayerId};
 use ptcg_dragapult_bots::wire::protocol::{
-    ChoiceMsg, ClientMessage, DeckErrorDto, ErrorCode, ErrorMsg, PongMsg, PromptMsg, RequestMsg,
-    ResponseMsg, ServerMessage, SubscribeMsg, WirePlayer,
+    AgentInfo, ChoiceMsg, ClientMessage, DeckErrorDto, ErrorCode, ErrorMsg, PongMsg, PromptMsg,
+    RequestMsg, ResponseMsg, ServerMessage, SubscribeMsg, WirePlayer,
 };
 use ptcg_dragapult_bots::wire::state::{PlayerView, PokemonInPlayDto, StateDto};
 
@@ -93,6 +93,8 @@ struct Config {
     vs: String,
     /// web の「進行中の対戦」等に出す表示名 (subscribe.display_name)。`--name` 省略時は bot 名。
     name: String,
+    /// 打ち手 (モデル) の名前と版の自己申告 (subscribe.agent、`--agent-name` / `--agent-version`)。
+    agent: Option<AgentInfo>,
 }
 
 /// 接続先 (parse_ws_server の結果)。
@@ -195,6 +197,7 @@ fn run() -> Result<(), String> {
                 vs_bot: &cfg.vs,
                 decklist: decklist.as_ref(),
                 display_name: &cfg.name,
+                agent: cfg.agent.as_ref(),
             },
             &GameParams {
                 seed: game_seed,
@@ -256,6 +259,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
     let mut room = String::new();
     let mut vs = String::new();
     let mut name = String::new();
+    let mut agent_name: Option<String> = None;
+    let mut agent_version: Option<String> = None;
 
     let mut iter = argv.iter();
     while let Some(arg) = iter.next() {
@@ -288,6 +293,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
             "--auth-token" => auth_token = next("--auth-token")?,
             "--bucket" => bucket = next("--bucket")?,
             "--name" => name = next("--name")?,
+            "--agent-name" => agent_name = Some(next("--agent-name")?),
+            "--agent-version" => agent_version = Some(next("--agent-version")?),
             "-h" | "--help" => {
                 eprintln!("{HELP}");
                 return Ok(None);
@@ -297,6 +304,7 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
     }
 
     let server = server.ok_or("connect requires --server wss://HOST (or ws://HOST:PORT)")?;
+    let agent = agent_info_from_args(agent_name, agent_version)?;
     // 表示名を省略したら bot 名を使う (上流の connect と同じ)。
     if name.is_empty() {
         name.clone_from(&bot);
@@ -317,7 +325,21 @@ fn parse_args(argv: &[String]) -> Result<Option<Config>, String> {
         room,
         vs,
         name,
+        agent,
     }))
+}
+
+/// `--agent-name` と `--agent-version` から `subscribe.agent` を作る。両方揃えば Some、
+/// どちらも無ければ None、片方だけはエラー (申告の取り違えを防ぐ。上流の connect と同じ)。
+fn agent_info_from_args(
+    name: Option<String>,
+    version: Option<String>,
+) -> Result<Option<AgentInfo>, String> {
+    match (name, version) {
+        (Some(name), Some(version)) => Ok(Some(AgentInfo { name, version })),
+        (None, None) => Ok(None),
+        _ => Err("--agent-name and --agent-version must be given together".to_string()),
+    }
 }
 
 /// GameEnd のサマリ表記。`winner=None` は引き分け (両者同時に終局条件達成) なので "Draw"。
@@ -402,6 +424,7 @@ struct Subscribe<'a> {
     vs_bot: &'a str,
     decklist: Option<&'a DeckList>,
     display_name: &'a str,
+    agent: Option<&'a AgentInfo>,
 }
 
 /// 1 局の結果区分 (要約表示・通算集計用)。
@@ -599,6 +622,7 @@ fn run_one_game(
         vs_bot: sub.vs_bot.to_string(),
         decklist: sub.decklist.cloned(),
         display_name: sub.display_name.to_string(),
+        agent: sub.agent.cloned().map(Box::new),
     });
     if let Some(l) = &mut log {
         l.raw("send", &subscribe);
@@ -1108,7 +1132,10 @@ OPTIONS:
     --room ID                 プライベートルーム intent
     --vs NAME                 サーバ内蔵 bot を相手に指定
     --participant-id ID --auth-token TOK [--bucket B]   ladder intent
-    --name NAME               web の「進行中の対戦」等に出す表示名 (既定は --bot の名前。ladder では使われない)";
+    --name NAME               web の「進行中の対戦」等に出す表示名 (既定は --bot の名前。ladder では使われない)
+    --agent-name NAME --agent-version VER
+                              打ち手 (モデル) の名前と版の自己申告 (subscribe.agent)。両方そろえて指定。
+                              ladder の試合の記録の席に入る (サーバは検証しない)";
 
 #[cfg(test)]
 mod tests {
@@ -1202,6 +1229,7 @@ mod tests {
             room: String::new(),
             vs: String::new(),
             name: String::new(),
+            agent: None,
         }
     }
 
@@ -1285,6 +1313,39 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(cfg.name, "my-bot");
+    }
+
+    /// `--agent-name` と `--agent-version` は両方そろえたときだけ subscribe.agent に載る。片方だけはエラー。
+    #[test]
+    fn agent_is_declared_only_with_both_name_and_version() {
+        let args = |v: &[&str]| v.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let cfg = parse_args(&args(&["--server", "wss://h", "--room", "r"]))
+            .unwrap()
+            .unwrap();
+        assert_eq!(cfg.agent, None);
+        let cfg = parse_args(&args(&[
+            "--server",
+            "wss://h",
+            "--room",
+            "r",
+            "--agent-name",
+            "ppo",
+            "--agent-version",
+            "v3",
+        ]))
+        .unwrap()
+        .unwrap();
+        let agent = cfg.agent.expect("agent");
+        assert_eq!((agent.name.as_str(), agent.version.as_str()), ("ppo", "v3"));
+        assert!(parse_args(&args(&[
+            "--server",
+            "wss://h",
+            "--room",
+            "r",
+            "--agent-name",
+            "ppo"
+        ]))
+        .is_err());
     }
 
     /// invalid_deck の deck_errors は 1 件 1 行で読める形になる。ほかのエラーは対象外。

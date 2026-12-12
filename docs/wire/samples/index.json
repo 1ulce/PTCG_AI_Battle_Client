@@ -717,7 +717,7 @@
   },
   {
     "file": "client/subscribe/ladder/001.json",
-    "note": "ladder intent。participant_id / auth_token は見本用のダミー値",
+    "note": "ladder intent。participant_id / auth_token は見本用のダミー値。agent = 打ち手 (モデル) の名前と版の自己申告 (任意)",
     "scenario": "subscribe-intents"
   },
   {

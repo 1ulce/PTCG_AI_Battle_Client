@@ -358,6 +358,36 @@ fn serializes_subscribe_with_display_name() {
     assert!(s.display_name.is_empty());
 }
 
+/// b1': subscribe.agent (打ち手 = モデルの名前と版の自己申告、任意)。申告すれば display_name の後ろに
+/// `{"name":..,"version":..}` で載り、未申告ならキーごと出ない (上流の `skip_serializing_if`)。
+#[test]
+fn serializes_subscribe_agent_only_when_declared() {
+    use ptcg_dragapult_bots::wire::protocol::AgentInfo;
+    let msg = ClientMessage::Subscribe(SubscribeMsg {
+        room: "r1".to_string(),
+        display_name: "my-bot".to_string(),
+        agent: Some(Box::new(AgentInfo {
+            name: "ppo-dragapult".to_string(),
+            version: "2026-12-10.3".to_string(),
+        })),
+        ..Default::default()
+    });
+    assert_eq!(
+        serde_json::to_string(&msg).unwrap(),
+        r#"{"type":"subscribe","match_id":"","session_token":"","from_seq":0,"participant_id":"","auth_token":"","bucket":"","room":"r1","vs_bot":"","decklist":null,"display_name":"my-bot","agent":{"name":"ppo-dragapult","version":"2026-12-10.3"}}"#
+    );
+    // agent の無い JSON は None で読め、書き戻してもキーは出ない。
+    let old: ClientMessage = serde_json::from_str(
+        r#"{"type":"subscribe","match_id":"","session_token":"","from_seq":0}"#,
+    )
+    .unwrap();
+    let ClientMessage::Subscribe(s) = &old else {
+        panic!("expected subscribe");
+    };
+    assert_eq!(s.agent, None);
+    assert!(serde_json::to_value(&old).unwrap().get("agent").is_none());
+}
+
 /// b2: choose_from_zone.units (エネルギーを個数で選ぶ)。
 #[test]
 fn deserializes_choose_from_zone_with_units() {

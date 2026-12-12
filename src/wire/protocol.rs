@@ -283,6 +283,21 @@ pub struct SubscribeMsg {
     /// ladder は participant_id を使うので不要。旧クライアントは空 (`#[serde(default)]`)。
     #[serde(default)]
     pub display_name: String,
+    /// 接続してきた打ち手 (モデル) の名前と版。クライアントの自己申告で、サーバは検証しない。
+    /// ladder の試合の原本 (bot-match-original-v1) の `game.seats.{1,2}.agent` に入る。
+    /// 未申告は None (書き出さない)。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    // Box: ClientMessage の variant の大きさの差を抑える (clippy::large_enum_variant)。
+    pub agent: Option<Box<AgentInfo>>,
+}
+
+/// 打ち手 (モデル) の名前と版 (`subscribe.agent`)。クライアントの自己申告。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentInfo {
+    /// モデルの名前 (例: `ppo-dragapult`)。
+    pub name: String,
+    /// モデルの版 (例: 学習の世代やコミット)。
+    pub version: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

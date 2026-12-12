@@ -105,5 +105,9 @@
       }
     ]
   },
-  "display_name": ""
+  "display_name": "",
+  "agent": {
+    "name": "sample-model",
+    "version": "sample-version"
+  }
 }

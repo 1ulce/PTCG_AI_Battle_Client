@@ -184,6 +184,7 @@ Because each connection brings its own `--deck`, you can also run
 | `--log-dir DIR` | `target/matches` | Where match logs are saved (always on; see below) |
 | `--room` / `--vs` / `--participant-id`, etc. | — | Intent (above) |
 | `--name NAME` | the `--bot` name | Display name shown on the arena web page (live / recent matches). Not used for ladder |
+| `--agent-name NAME --agent-version VER` | (none) | Self-reported name and version of your agent (model), sent as `subscribe.agent` and recorded in the ladder match record. Give both together |
 
 `connect --help` also lists them.
 

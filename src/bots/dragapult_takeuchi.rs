@@ -109,6 +109,8 @@ impl BotPolicy for DragapultTakeuchiBot {
         self.pending_target = None;
         self.pending_cursed_random = false;
         self.pending_rare_candy = false;
+        // おくのてキャッチの yes/no は、ニャースexを出したアクションの中でしか出ない (上流 round 83)。
+        self.pending_search.expire_okunote_yes();
         // 番が変わったら番内フラグをリセット。
         if self.current_turn != Some(state.turn) {
             self.current_turn = Some(state.turn);
@@ -1599,6 +1601,24 @@ mod tests {
     };
     use crate::wire::action::EntityId;
     use crate::wire::state::PlayerView;
+
+    /// ニャースexを出したアクションで おくのてキャッチ の yes/no が出なかった (状況の変化が起きないので誘発しない
+    /// 等) まま次のアクションに進んだら、その記録で yes と答える権利は消える。残っていると、あとで別のカードの
+    /// yes/no (ハンテール ダイバーキャッチ / 相手のマチスの取引の「のぞむか」等。wire の prompt は出所を
+    /// 持たない) に おくのてキャッチ のつもりで yes と答えてしまう (上流 round 83)。
+    #[test]
+    fn okunote_yes_expires_when_the_next_action_is_chosen() {
+        let mut bot = DragapultTakeuchiBot::new(CardFacts::new());
+        let mut r = rng();
+        // 同じ番の中で: ニャースexを出す (記録) → (yes/no は出ない) → 次のアクション (番を終える)
+        let _ = bot.choose_action(&dummy_request(vec![ActionDto::EndTurn]), &mut r);
+        bot.pending_search.set(Some("okunote".to_string()));
+        let _ = bot.choose_action(&dummy_request(vec![ActionDto::EndTurn]), &mut r);
+        assert!(
+            !bot.pending_search.okunote_yes_available(),
+            "おくのてキャッチの yes の権利は残らない"
+        );
+    }
 
     /// おくのてキャッチ (ニャースexの誘発 yes/no) に yes と答えるのは pending_search 1 回につき 1 回だけ。
     /// pending_search が消費されずに残っていても、別の yes/no (別の「のぞむなら」等) にまで yes と答えない
