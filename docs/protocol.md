@@ -45,6 +45,8 @@ Every message is identified by its `type` field (snake_case).
 | AI → SV | `pong` | Liveness reply |
 | AI → SV | `resync` | Ask the server to send events `missing_from`..=`missing_to` again (`replayed: true`). Can be sent while the server waits for your answer (since protocol 1.1.0) |
 | SV → AI | `error` | Error notification |
+| AI → SV | `options_query` | Options query: "what can be chosen at this point?" (on its own connection, see [§12](#12-options-query)). Since protocol 1.2.0 |
+| SV → AI | `options_result` | Result of an `options_query`. Since protocol 1.2.0 |
 
 At minimum a bot must handle these four: **`request` / `prompt` / `event`(game_end) / `ping`**.
 
@@ -59,7 +61,7 @@ Reply to `subscribe`. The signal that the match is starting.
 ```json
 {
   "type": "subscribed",
-  "protocol_version": "1.1.0",
+  "protocol_version": "1.2.0",
   "match_id": "m-0001",
   "your_player": "p1",
   "server_current_seq": 0,
@@ -217,6 +219,7 @@ the rest can be ignored and the match still works (the board is reflected in the
 | `protocol_violation` | Missing required field / type violation |
 | `internal_error` | Internal server error (match aborted) |
 | `invalid_deck` | The BYO deck in `subscribe.decklist` was rejected by validation (details in `deck_errors`) |
+| `invalid_query` / `query_rejected` / `query_timeout` / `query_unavailable` | An `options_query` was refused (only on a query connection; details in `query_id` / `query_error`, see [§12](#12-options-query)). Since protocol 1.2.0 |
 
 When `fatal: true` the connection is dropped. `illegal_action` / `illegal_choice` are `fatal: false`
 and the match goes on:
@@ -566,6 +569,7 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
 | `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `declare_attack` | `player`, `entity`, `attack_index`, `from_bench`? |
 | `place_prizes` | `player`, `entities` | | `apply_damage` | `target`, `amount` |
 | `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
+| | | | `survived_knockout` | `entity`, `removed` (since 1.2.0) |
 | `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
 | `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
 | `turn_end` / `checkup` (`checkup`: start of Pokémon Checkup; `turn_end`: just before the next turn; since 1.1.0) | — | | `take_prize` | `player`, `entity` |
@@ -576,6 +580,8 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
 - `evolve.origin`: `"hand_action"` (evolved from hand as a normal action) / `"hand_effect"` (an effect
   put a card from hand on it, e.g. Rare Candy) / `"deck_effect"` (an effect put a card from the deck on it).
   May be absent (older servers).
+- `survived_knockout`: the Pokémon did not get Knocked Out and stays with 10 HP left (Hero's Cape-type effects).
+  `removed` is the damage taken off (not healing); the preceding `apply_damage` carries all the damage placed.
 - `declare_attack.from_bench`: present only when an attack of a Benched Pokémon was used (same meaning as
   in `use_attack`).
 - `internal.name` is an engine event name with no dedicated payload (the board change shows up in the
@@ -585,11 +591,12 @@ A list of `event.kind`. A bot need not respond to these; they are for reference
   showing which, so which hand card is which is no longer known; masking reflects this) /
   `use_stadium_effect` / `choice_received`. **New names get added — skip names you don't know.**
 
-> The table above is the **complete current set** of `kind`s (the `internal` names are an open set). ⚠️ The reference Rust client models them
-> as a closed (adjacently-tagged) enum, so an **unknown `kind` fails deserialization** — adding a kind is
-> therefore a breaking protocol change, gated by `protocol_version`. A client written in another language
-> that doesn't model every kind should simply **ignore kinds it doesn't recognize** (a bot only has to act
-> on `game_end`; the board is reflected in the next `request.state` regardless).
+> The table above is the **complete current set** of `kind`s (the `internal` names are an open set). New kinds
+> may be added. The reference Rust client (crate 1.2.0 and later) reads a `kind` it doesn't know as
+> `EventDto::Unknown` (dropping its `data`) instead of failing. ⚠️ Crate 1.1.1 and earlier fail to read an
+> unknown `kind` and stop the match — update. A client written in another language should likewise
+> **ignore kinds it doesn't recognize** (a bot only has to act on `game_end`; the board is reflected in the
+> next `request.state` regardless).
 
 ---
 
@@ -644,3 +651,115 @@ discard / lost zone / stadium.
 
 Because an `entity_id` refers to the same card throughout the match, you can track "the card that
 was searched out earlier" afterward.
+
+---
+
+## 12. Options query
+
+Since protocol 1.2.0 you can ask the server **"in this position, what can be chosen?"**: send the messages you
+received during a match, up to the turn `request` you want to look at, and the server rebuilds that position and
+returns its candidates — the turn actions, or (if you also name an action) the candidates of the question that
+action leads to. Nothing is written to matches, the ladder, ratings or match records.
+
+The public arena runs it with a single worker and a 10 s limit per query, so queries may be refused while it is
+busy (`query_unavailable` / `busy`).
+
+### The connection
+
+Open a **separate connection** (same URL as for matches) and make `options_query` its first message: that
+connection becomes a query connection. You can send several queries on it, one at a time; each gets exactly one
+reply (`options_result` or `error`, with the same `query_id`). An idle query connection is closed after 300 s.
+
+```json
+{ "type": "options_query", "query_id": "q1", "input": { "wire": { ... }, "action": null } }
+```
+
+### `input` — the `wire` form
+
+```jsonc
+{ "wire": {
+    "messages": [ { "type": "subscribed", ... }, { "type": "event", ... }, ...,
+                  { "type": "request", ... } ],          // the last one is the request to look at
+    "my_deck": [ /* your 60 slugs */ ],
+    "opponent_deck": [ /* a guess at the opponent's 60 slugs; optional (= my_deck) */ ],
+    "seed": 7 },
+  "action": { "id": "play_card", "entity_id": 12 },      // optional: one of that request's legal_actions, verbatim
+  "answers": [ { "selected": [33], "counts": [], "yes": null, "branch_index": null } ],  // optional
+  "coins": ["heads", "tails"] }                          // optional
+```
+
+- `messages`: everything the server sent you, in the order received, from `subscribed` to the `request` you are
+  asking about (which must be **your own turn's `request`**; you cannot start from a `prompt` or from the opponent's
+  turn). Include every `event` / `request` / `prompt` in between: card identities seen earlier and this/last turn's
+  events are read from them. Other types are skipped, and re-sent events (`seq` not larger than before) are skipped.
+  With this crate, [`QueryLog`](../src/query.rs) records them for you, or reads them back from a `connect` log
+  (`raw.jsonl`).
+- Hidden cards (deck, face-down prizes, the opponent's hand) are filled from the decks and `seed`. The opponent's deck
+  is a guess; it is adjusted to the opponent cards you have seen.
+- `action`: an element of that `request`'s `legal_actions` (match entity numbers). Omit it to get the turn actions.
+- `answers`: answers to the questions that come after the action, in order (the body of a `choice`, without
+  `request_id`). **Write an answer even for a question with only one candidate.** Their entity numbers are the
+  **query's** numbers (as returned in the previous result's question).
+- `coins`: results for coin flips during the action and answers, used in order. If they run out and another coin is
+  flipped, the query is refused (`coins_exhausted`). Omit to flip with `seed`.
+- A whole match's messages can approach 1 MB; the server accepts up to 8 MiB per query message by default.
+
+(There is also a `board` form, which takes a full board in the upstream `decision-boards-v2` shape instead of
+`wire`; it is meant for tools that build boards themselves and is not covered here.)
+
+### `options_result`
+
+```jsonc
+{ "type": "options_result", "query_id": "q1", "result":
+  { "outcome": "decision", "player": 1,
+    "decision": { "kind": "action", "legal_actions": [ /* same shape as request.legal_actions */ ] },
+    //       or { "kind": "prompt", "prompt": { "kind": "choose_from_zone", /* same shape as a prompt */ "min": 1, "max": 1 } }
+    "entities": { "sides": [ { /* P1: board location → entity number */ }, { /* P2 */ } ], "stadium": null },
+    "filled": [51, 52],
+    "approximations": [ { "kind": "viewer_hidden_zone_knowledge", "cards": [] } ],
+    "wire_entities": { "3": 117, "12": 130 } } }
+// or, if the action and answers ended the game:
+{ "type": "options_result", "query_id": "q1", "result":
+  { "outcome": "game_over", "winner": 2, "reason": "PrizeTaken", "approximations": [] } }
+```
+
+- `player` is the seat (`1` / `2`) that answers next; it can differ from the seat that acted (e.g. choosing a new
+  Active Pokémon after a Knock Out).
+- Entity numbers in `legal_actions`, the question's candidates and `entities` are the **query's** numbers.
+  `wire_entities` maps them to the match's entity numbers (only entities visible in the match; cards whose
+  identity you never saw, such as deck contents, have none). For the same input the numbers are the same every time.
+- `filled`: hidden cards whose identity was filled from the decks rather than known (if one shows up as a candidate,
+  its identity is a guess).
+- `approximations`: state that the messages do not carry (e.g. which Supporter was played, face-up prizes) was
+  built as "nothing happened"; each entry names the kind and the cards it affects.
+
+### Errors
+
+Refusals come as `error` with `query_id` and a machine-readable `query_error` (`kind` tells the reason):
+
+| `code` | `query_error.kind` | When |
+|---|---|---|
+| `invalid_query` | `invalid_input` (`reason`) | `input` cannot be read (wrong type, missing field, unknown field, neither or both of `wire` / `board`) |
+| `invalid_query` | `wire` (`reason`) | No position can be built from `messages` (no `subscribed`, the last one is not your turn's `request`, an identity under an evolution is unknown, ...) |
+| `invalid_query` | `board` (`reason`) | The position contradicts the decks (e.g. a seen card is not in `my_deck`) |
+| `query_rejected` | `action_rejected` (`reason`) | `action` is not in the request's `legal_actions` / the engine could not perform it |
+| `query_rejected` | `answer_rejected` (`index`, `reason`) | The `index`-th answer (0-based) does not fit the question at that point |
+| `query_rejected` | `coins_exhausted` (`given`, `answer`) | More coins were flipped than `coins` holds |
+| `query_rejected` | `engine` (`reason`) | The engine failed (a server bug; it is logged on the server) |
+| `query_timeout` | `timeout` (`timeout_ms`) / `memory` / `worker_failed` | The query took too long / too much memory / its worker died |
+| `query_unavailable` | `no_workers` / `busy` (`waited_ms`) | The server does not take queries / all workers stayed busy |
+| `invalid_query` | `not_a_query` / `invalid_message` (`reason`) | A non-`options_query` message / unreadable JSON on a query connection (no `query_id`) |
+| `invalid_query` | `too_large` (`size`, `max`) | The message is over the size limit. **Only this one closes the connection** |
+
+Every other refusal keeps the connection open, so you can send the next query.
+
+### The `query` command
+
+```sh
+cargo run --release --bin query -- --log target/matches/<match>/raw.jsonl --list
+cargo run --release --bin query -- --server wss://arena.ptcgtools.com \
+  --log target/matches/<match>/raw.jsonl --deck decks/dragapult-ex.yaml --request 5 [--action 2] [--opponent-deck PATH]
+```
+
+`--list` numbers the turn `request`s in a `connect` log; `--request N` picks one (default: the last),
+`--action K` asks what comes after its `K`-th legal action (0-based). The server's reply is printed as JSON.

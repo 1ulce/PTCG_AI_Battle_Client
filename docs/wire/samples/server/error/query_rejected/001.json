@@ -1,0 +1,11 @@
+{
+  "type": "error",
+  "code": "query_rejected",
+  "message": "ActionRejected { reason: \"盤面の番の行動の候補に無い\" }",
+  "fatal": false,
+  "query_id": "q-bad-action",
+  "query_error": {
+    "kind": "action_rejected",
+    "reason": "盤面の番の行動の候補に無い"
+  }
+}

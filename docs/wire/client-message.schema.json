@@ -1,5 +1,5 @@
 {
-  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.1.0). Do not edit by hand.",
+  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.2.0). Do not edit by hand.",
   "$defs": {
     "Action": {
       "description": "アクティブプレイヤーが Main で選ぶアクション。",
@@ -387,6 +387,21 @@
       "minimum": 0,
       "type": "integer"
     },
+    "OptionsQueryMsg": {
+      "description": "選択肢の問い合わせ (`options_query`)。`input` の形は engine-env の `QueryInput` (盤面入力 + 行動 + 答えの\n列 + コインの列。層の向きのため、ここでは中身を解釈しない JSON で運ぶ。形は `protocol-wire.md`)。",
+      "properties": {
+        "input": true,
+        "query_id": {
+          "description": "クライアントが付ける問い合わせの番号 (結果・エラーにそのまま返る)。",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query_id",
+        "input"
+      ],
+      "type": "object"
+    },
     "PongMsg": {
       "properties": {
         "last_seen_seq": {
@@ -568,6 +583,20 @@
       "properties": {
         "type": {
           "const": "resync",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/OptionsQueryMsg",
+      "description": "選択肢の問い合わせ (`options_query`)。接続の最初のメッセージにすると、その接続は試合に入らず問い合わせ\n専用になる (1 件ずつ、結果を受け取ってから次)。",
+      "properties": {
+        "type": {
+          "const": "options_query",
           "type": "string"
         }
       },

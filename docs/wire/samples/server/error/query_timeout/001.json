@@ -1,0 +1,11 @@
+{
+  "type": "error",
+  "code": "query_timeout",
+  "message": "問い合わせが時間の上限 (10000 ms) までに終わらなかった",
+  "fatal": false,
+  "query_id": "q-timeout",
+  "query_error": {
+    "kind": "timeout",
+    "timeout_ms": 10000
+  }
+}

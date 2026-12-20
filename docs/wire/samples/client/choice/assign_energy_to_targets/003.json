@@ -1,5 +1,10 @@
 {
   "type": "choice",
-  "request_id": "p-0035",
-  "selected": []
+  "request_id": "p-0139",
+  "selected": [
+    111
+  ],
+  "counts": [
+    0
+  ]
 }

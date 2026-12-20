@@ -1,0 +1,1150 @@
+{
+  "type": "options_query",
+  "query_id": "q-wire-action",
+  "input": {
+    "action": {
+      "energy_to_discard": [
+        56
+      ],
+      "id": "retreat",
+      "to_bench_index": 0
+    },
+    "answers": [],
+    "coins": [],
+    "wire": {
+      "messages": [
+        {
+          "match_id": "sample-options-query-wire",
+          "opponent": {
+            "ai_id": "ai-2",
+            "display_name": "Bot 2"
+          },
+          "protocol_version": "1.2.0",
+          "server_current_seq": 0,
+          "session_token": "",
+          "time_control": {
+            "byoyomi_ms": 0,
+            "hard_per_response_ms": 60000,
+            "increment_ms": 0,
+            "kind": "correspondence",
+            "main_ms": 0
+          },
+          "type": "subscribed",
+          "your_player": "p1"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "p1_deck_size": 60,
+            "p2_deck_size": 60
+          },
+          "kind": "game_start",
+          "replayed": false,
+          "seq": 0,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "name": "deck_shuffled"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 1,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "name": "deck_shuffled"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 2,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "purpose": "decide_first_player_chooser",
+            "result": "tail"
+          },
+          "kind": "coin_flip",
+          "replayed": false,
+          "seq": 3,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "name": "prompt_issued"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 4,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "name": "choice_received"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 5,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "result": "p2"
+          },
+          "kind": "decide_first_player",
+          "replayed": false,
+          "seq": 6,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "entities": [
+              19,
+              3,
+              56,
+              34,
+              2,
+              41,
+              37
+            ],
+            "player": "p1"
+          },
+          "kind": "deal_initial_hand",
+          "replayed": false,
+          "seq": 7,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "entities": [
+              65,
+              77,
+              83,
+              62,
+              94,
+              107,
+              75
+            ],
+            "player": "p2"
+          },
+          "kind": "deal_initial_hand",
+          "replayed": false,
+          "seq": 8,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "name": "prompt_issued"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 9,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "name": "choice_received"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 10,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "entity": 62,
+            "player": "p2"
+          },
+          "kind": "place_active",
+          "replayed": false,
+          "seq": 11,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "name": "prompt_issued"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 12,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "name": "choice_received"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 13,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "entity": 77,
+            "index": 0,
+            "player": "p2"
+          },
+          "kind": "place_bench",
+          "replayed": false,
+          "seq": 14,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "name": "prompt_issued"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 15,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "clock": {
+            "my_deadline_unix_ms": 1800000060000,
+            "my_remaining_ms": 9223372036854775807,
+            "opp_remaining_ms": 9223372036854775807,
+            "running_for": "me"
+          },
+          "eligible": [
+            3,
+            2
+          ],
+          "kind": "choose_initial_active",
+          "max": 1,
+          "min": 1,
+          "parent_request_id": "r-0000",
+          "request_id": "p-0004",
+          "resent": false,
+          "state": {
+            "active_player": "opp",
+            "me": {
+              "bench": [],
+              "deck_size": 53,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "card": "lillie-s-determination",
+                  "entity_id": 19
+                },
+                {
+                  "card": "dreepy",
+                  "entity_id": 3
+                },
+                {
+                  "card": "fire-energy",
+                  "entity_id": 56
+                },
+                {
+                  "card": "crushing-hammer",
+                  "entity_id": 34
+                },
+                {
+                  "card": "dreepy",
+                  "entity_id": 2
+                },
+                {
+                  "card": "poke-pad",
+                  "entity_id": 41
+                },
+                {
+                  "card": "buddy-buddy-poffin",
+                  "entity_id": 37
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [],
+              "supporter_played_this_turn": false
+            },
+            "opp": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 62,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 0
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "meowth-ex",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 77,
+                  "evolution_stack": [],
+                  "hp_max": 170,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 0
+                }
+              ],
+              "deck_size": 53,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "entity_id": 65
+                },
+                {
+                  "entity_id": 83
+                },
+                {
+                  "entity_id": 94
+                },
+                {
+                  "entity_id": 107
+                },
+                {
+                  "entity_id": 75
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [],
+              "supporter_played_this_turn": false
+            },
+            "phase": "turn_start",
+            "turn": 0
+          },
+          "type": "prompt"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "name": "choice_received"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 16,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "entity": 2,
+            "player": "p1"
+          },
+          "kind": "place_active",
+          "replayed": false,
+          "seq": 17,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "name": "prompt_issued"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 18,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "bench_max": 1,
+          "clock": {
+            "my_deadline_unix_ms": 1800000060000,
+            "my_remaining_ms": 9223372036854775807,
+            "opp_remaining_ms": 9223372036854775807,
+            "running_for": "me"
+          },
+          "eligible": [
+            3
+          ],
+          "kind": "place_initial_bench",
+          "max": 1,
+          "min": 0,
+          "parent_request_id": "r-0000",
+          "request_id": "p-0005",
+          "resent": false,
+          "state": {
+            "active_player": "opp",
+            "me": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 2,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 0
+              },
+              "bench": [],
+              "deck_size": 53,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "card": "lillie-s-determination",
+                  "entity_id": 19
+                },
+                {
+                  "card": "dreepy",
+                  "entity_id": 3
+                },
+                {
+                  "card": "fire-energy",
+                  "entity_id": 56
+                },
+                {
+                  "card": "crushing-hammer",
+                  "entity_id": 34
+                },
+                {
+                  "card": "poke-pad",
+                  "entity_id": 41
+                },
+                {
+                  "card": "buddy-buddy-poffin",
+                  "entity_id": 37
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [],
+              "supporter_played_this_turn": false
+            },
+            "opp": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 62,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 0
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "meowth-ex",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 77,
+                  "evolution_stack": [],
+                  "hp_max": 170,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 0
+                }
+              ],
+              "deck_size": 53,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "entity_id": 65
+                },
+                {
+                  "entity_id": 83
+                },
+                {
+                  "entity_id": 94
+                },
+                {
+                  "entity_id": 107
+                },
+                {
+                  "entity_id": 75
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [],
+              "supporter_played_this_turn": false
+            },
+            "phase": "turn_start",
+            "turn": 0
+          },
+          "type": "prompt"
+        },
+        {
+          "actor": "system",
+          "data": {
+            "name": "choice_received"
+          },
+          "kind": "internal",
+          "replayed": false,
+          "seq": 19,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "entity": 3,
+            "index": 0,
+            "player": "p1"
+          },
+          "kind": "place_bench",
+          "replayed": false,
+          "seq": 20,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "entities": [
+              25,
+              9,
+              48,
+              28,
+              60,
+              43
+            ],
+            "player": "p1"
+          },
+          "kind": "place_prizes",
+          "replayed": false,
+          "seq": 21,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "entities": [
+              119,
+              90,
+              71,
+              81,
+              91,
+              117
+            ],
+            "player": "p2"
+          },
+          "kind": "place_prizes",
+          "replayed": false,
+          "seq": 22,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "kind": "setup_complete",
+          "replayed": false,
+          "seq": 23,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "active_player": "p2",
+            "turn": 1
+          },
+          "kind": "turn_start",
+          "replayed": false,
+          "seq": 24,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "opp",
+          "data": {
+            "deck_size_after": 46,
+            "entity": 88,
+            "player": "p2"
+          },
+          "kind": "draw_card",
+          "replayed": false,
+          "seq": 25,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "kind": "checkup",
+          "replayed": false,
+          "seq": 26,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "system",
+          "kind": "turn_end",
+          "replayed": false,
+          "seq": 27,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "active_player": "p1",
+            "turn": 2
+          },
+          "kind": "turn_start",
+          "replayed": false,
+          "seq": 28,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "clock": {
+            "my_deadline_unix_ms": 1800000060000,
+            "my_remaining_ms": 9223372036854775807,
+            "opp_remaining_ms": 9223372036854775807,
+            "running_for": "me"
+          },
+          "legal_actions": [
+            {
+              "id": "end_turn"
+            },
+            {
+              "entity_id": 19,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 56,
+              "id": "play_card",
+              "target": {
+                "kind": "own_active"
+              }
+            },
+            {
+              "entity_id": 56,
+              "id": "play_card",
+              "target": {
+                "index": 0,
+                "kind": "own_bench"
+              }
+            },
+            {
+              "entity_id": 41,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 37,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 44,
+              "id": "play_card"
+            }
+          ],
+          "request_id": "r-0007",
+          "resent": false,
+          "state": {
+            "active_player": "me",
+            "me": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 2,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 1
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "dreepy",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 3,
+                  "evolution_stack": [],
+                  "hp_max": 70,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 1
+                }
+              ],
+              "deck_size": 46,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "card": "lillie-s-determination",
+                  "entity_id": 19
+                },
+                {
+                  "card": "fire-energy",
+                  "entity_id": 56
+                },
+                {
+                  "card": "crushing-hammer",
+                  "entity_id": 34
+                },
+                {
+                  "card": "poke-pad",
+                  "entity_id": 41
+                },
+                {
+                  "card": "buddy-buddy-poffin",
+                  "entity_id": 37
+                },
+                {
+                  "card": "ultra-ball",
+                  "entity_id": 44
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [
+                {
+                  "entity_id": 25
+                },
+                {
+                  "entity_id": 9
+                },
+                {
+                  "entity_id": 48
+                },
+                {
+                  "entity_id": 28
+                },
+                {
+                  "entity_id": 60
+                },
+                {
+                  "entity_id": 43
+                }
+              ],
+              "supporter_played_this_turn": false
+            },
+            "opp": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 62,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 1
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "meowth-ex",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 77,
+                  "evolution_stack": [],
+                  "hp_max": 170,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 1
+                }
+              ],
+              "deck_size": 46,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "entity_id": 65
+                },
+                {
+                  "entity_id": 83
+                },
+                {
+                  "entity_id": 94
+                },
+                {
+                  "entity_id": 107
+                },
+                {
+                  "entity_id": 75
+                },
+                {
+                  "entity_id": 88
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [
+                {
+                  "entity_id": 119
+                },
+                {
+                  "entity_id": 90
+                },
+                {
+                  "entity_id": 71
+                },
+                {
+                  "entity_id": 81
+                },
+                {
+                  "entity_id": 91
+                },
+                {
+                  "entity_id": 117
+                }
+              ],
+              "supporter_played_this_turn": false
+            },
+            "phase": "main",
+            "turn": 2
+          },
+          "type": "request"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "deck_size_after": 46,
+            "entity": 44,
+            "player": "p1"
+          },
+          "kind": "draw_card",
+          "replayed": false,
+          "seq": 29,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "actor": "me",
+          "data": {
+            "energy": 56,
+            "player": "p1",
+            "to": 2
+          },
+          "kind": "attach_energy",
+          "replayed": false,
+          "seq": 30,
+          "timestamp_unix_ms": 1800000000000,
+          "type": "event"
+        },
+        {
+          "clock": {
+            "my_deadline_unix_ms": 1800000060000,
+            "my_remaining_ms": 9223372036854775807,
+            "opp_remaining_ms": 9223372036854775807,
+            "running_for": "me"
+          },
+          "legal_actions": [
+            {
+              "id": "end_turn"
+            },
+            {
+              "entity_id": 19,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 41,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 37,
+              "id": "play_card"
+            },
+            {
+              "entity_id": 44,
+              "id": "play_card"
+            },
+            {
+              "energy_to_discard": [
+                56
+              ],
+              "id": "retreat",
+              "to_bench_index": 0
+            }
+          ],
+          "request_id": "r-0008",
+          "resent": false,
+          "state": {
+            "active_player": "me",
+            "me": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [
+                  {
+                    "card": "fire-energy",
+                    "entity_id": 56
+                  }
+                ],
+                "entity_id": 2,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 1
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "dreepy",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 3,
+                  "evolution_stack": [],
+                  "hp_max": 70,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 1
+                }
+              ],
+              "deck_size": 46,
+              "discard": [],
+              "energy_attached_this_turn": true,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "card": "lillie-s-determination",
+                  "entity_id": 19
+                },
+                {
+                  "card": "crushing-hammer",
+                  "entity_id": 34
+                },
+                {
+                  "card": "poke-pad",
+                  "entity_id": 41
+                },
+                {
+                  "card": "buddy-buddy-poffin",
+                  "entity_id": 37
+                },
+                {
+                  "card": "ultra-ball",
+                  "entity_id": 44
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [
+                {
+                  "entity_id": 25
+                },
+                {
+                  "entity_id": 9
+                },
+                {
+                  "entity_id": 48
+                },
+                {
+                  "entity_id": 28
+                },
+                {
+                  "entity_id": 60
+                },
+                {
+                  "entity_id": 43
+                }
+              ],
+              "supporter_played_this_turn": false
+            },
+            "opp": {
+              "active": {
+                "abilities_used_this_turn": [],
+                "card": "dreepy",
+                "damage": 0,
+                "energy_attached": [],
+                "entity_id": 62,
+                "evolution_stack": [],
+                "hp_max": 70,
+                "is_terastallized": false,
+                "stage": "basic",
+                "status_conditions": [],
+                "turn_in_play": 1
+              },
+              "bench": [
+                {
+                  "abilities_used_this_turn": [],
+                  "card": "meowth-ex",
+                  "damage": 0,
+                  "energy_attached": [],
+                  "entity_id": 77,
+                  "evolution_stack": [],
+                  "hp_max": 170,
+                  "is_terastallized": false,
+                  "stage": "basic",
+                  "status_conditions": [],
+                  "turn_in_play": 1
+                }
+              ],
+              "deck_size": 46,
+              "discard": [],
+              "energy_attached_this_turn": false,
+              "had_ko_last_turn": false,
+              "hand": [
+                {
+                  "entity_id": 65
+                },
+                {
+                  "entity_id": 83
+                },
+                {
+                  "entity_id": 94
+                },
+                {
+                  "entity_id": 107
+                },
+                {
+                  "entity_id": 75
+                },
+                {
+                  "entity_id": 88
+                }
+              ],
+              "lost_zone": [],
+              "mulligan_count": 0,
+              "prizes": [
+                {
+                  "entity_id": 119
+                },
+                {
+                  "entity_id": 90
+                },
+                {
+                  "entity_id": 71
+                },
+                {
+                  "entity_id": 81
+                },
+                {
+                  "entity_id": 91
+                },
+                {
+                  "entity_id": 117
+                }
+              ],
+              "supporter_played_this_turn": false
+            },
+            "phase": "main",
+            "turn": 2
+          },
+          "type": "request"
+        }
+      ],
+      "my_deck": [
+        "dreepy",
+        "dreepy",
+        "dreepy",
+        "dreepy",
+        "drakloak",
+        "drakloak",
+        "drakloak",
+        "drakloak",
+        "dragapult-ex",
+        "dragapult-ex",
+        "dragapult-ex",
+        "munkidori",
+        "munkidori",
+        "budew",
+        "budew",
+        "fezandipiti-ex",
+        "meowth-ex",
+        "moltres",
+        "lillie-s-determination",
+        "lillie-s-determination",
+        "lillie-s-determination",
+        "lillie-s-determination",
+        "boss-s-orders",
+        "boss-s-orders",
+        "boss-s-orders",
+        "crispin",
+        "crispin",
+        "rosa-s-encouragement",
+        "judge",
+        "dawn",
+        "crushing-hammer",
+        "crushing-hammer",
+        "crushing-hammer",
+        "crushing-hammer",
+        "buddy-buddy-poffin",
+        "buddy-buddy-poffin",
+        "buddy-buddy-poffin",
+        "buddy-buddy-poffin",
+        "poke-pad",
+        "poke-pad",
+        "poke-pad",
+        "poke-pad",
+        "ultra-ball",
+        "ultra-ball",
+        "ultra-ball",
+        "ultra-ball",
+        "night-stretcher",
+        "night-stretcher",
+        "night-stretcher",
+        "unfair-stamp",
+        "risky-ruins",
+        "risky-ruins",
+        "psychic-energy",
+        "psychic-energy",
+        "psychic-energy",
+        "fire-energy",
+        "fire-energy",
+        "fire-energy",
+        "darkness-energy",
+        "darkness-energy"
+      ],
+      "opponent_deck": null,
+      "seed": 1
+    }
+  }
+}

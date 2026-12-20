@@ -1,0 +1,12 @@
+{
+  "type": "error",
+  "code": "invalid_query",
+  "message": "InvalidSlot { field: \"viewer\", value: 3 }",
+  "fatal": false,
+  "query_id": "q-bad-slot",
+  "query_error": {
+    "field": "viewer",
+    "kind": "invalid_slot",
+    "value": 3
+  }
+}

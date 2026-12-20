@@ -12,5 +12,6 @@
 pub mod bots;
 pub mod cards;
 pub mod deck;
+pub mod query;
 pub mod transport;
 pub mod wire;

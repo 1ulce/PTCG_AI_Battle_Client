@@ -46,7 +46,7 @@ use rand_chacha::ChaCha20Rng;
 use ptcg_dragapult_bots::bots::{self, BotPolicy};
 use ptcg_dragapult_bots::cards::CardFacts;
 use ptcg_dragapult_bots::deck::DeckList;
-use ptcg_dragapult_bots::transport::{TransportError, WsClient};
+use ptcg_dragapult_bots::transport::{parse_ws_server, TransportError, WsClient};
 use ptcg_dragapult_bots::wire::event::{EventDto, WirePlayerId};
 use ptcg_dragapult_bots::wire::protocol::{
     AgentInfo, ChoiceMsg, ClientMessage, DeckErrorDto, ErrorCode, ErrorMsg, PongMsg, PromptMsg,
@@ -837,6 +837,13 @@ fn handle_server_msg(
             }
             tx.send(&pong).map_err(|e| format!("send pong: {e}"))?;
         }
+        // 試合の接続には問い合わせの結果は流れない (問い合わせ専用の接続でだけ返る)
+        ServerMessage::OptionsResult(r) => {
+            return Err(format!(
+                "試合の接続に問い合わせの結果が届いた (query_id {})",
+                r.query_id
+            ));
+        }
     }
     Ok(None)
 }
@@ -1085,32 +1092,6 @@ fn compact<T: serde::Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "<unserializable>".to_string())
 }
 
-/// `ws://host:port` / `wss://host` を `(host, port, secure)` に分解する。
-/// scheme が `wss://` なら `secure=true`。ポート省略時は既定 (wss=443 / ws=80) を補う。
-fn parse_ws_server(s: &str) -> Result<(String, u16, bool), String> {
-    let (rest, secure) = if let Some(r) = s.strip_prefix("wss://") {
-        (r, true)
-    } else if let Some(r) = s.strip_prefix("ws://") {
-        (r, false)
-    } else {
-        (s, false)
-    };
-    let authority = rest.split('/').next().unwrap_or(rest);
-    let (host, port) = match authority.rsplit_once(':') {
-        Some((h, port_str)) => {
-            let p: u16 = port_str
-                .parse()
-                .map_err(|e: std::num::ParseIntError| format!("bad port in --server {s:?}: {e}"))?;
-            (h, p)
-        }
-        None => (authority, if secure { 443 } else { 80 }),
-    };
-    if host.is_empty() {
-        return Err(format!("--server has empty host (got {s:?})"));
-    }
-    Ok((host.to_string(), port, secure))
-}
-
 const HELP: &str = "\
 connect — Dragapult ex bot を WebSocket クライアントにしてリモート serve へ接続する
 
@@ -1179,6 +1160,8 @@ mod tests {
             related_request_id: Some(rid.to_string()),
             fatal: false,
             deck_errors: None,
+            query_id: None,
+            query_error: None,
         };
         let mut state = LoopState::default();
         note_recoverable_error(&err(ErrorCode::IllegalAction, "r-0001"), &mut state, None);
@@ -1368,6 +1351,8 @@ mod tests {
                     slugs: vec!["ultra-ball".to_string()],
                 },
             ]),
+            query_id: None,
+            query_error: None,
         };
         assert_eq!(
             format_deck_errors(&err).unwrap(),
@@ -1379,6 +1364,8 @@ mod tests {
         let other = ErrorMsg {
             code: ErrorCode::IllegalAction,
             deck_errors: None,
+            query_id: None,
+            query_error: None,
             ..err
         };
         assert!(format_deck_errors(&other).is_none());

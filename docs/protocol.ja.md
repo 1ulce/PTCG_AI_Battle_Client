@@ -43,6 +43,8 @@ bot を書くために必要な「サーバと交わす JSON の形」を、**�
 | AI → SV | `pong` | 死活応答 |
 | AI → SV | `resync` | `missing_from`〜`missing_to` の event を `replayed: true` で送り直してもらう。サーバが応答を待っている最中にも送れる (protocol 1.1.0 から) |
 | SV → AI | `error` | エラー通知 |
+| AI → SV | `options_query` | 選択肢の問い合わせ「この局面で何を選べるか」(専用の接続で送る。[§12](#12-選択肢の問い合わせ))。protocol 1.2.0 から |
+| SV → AI | `options_result` | `options_query` の結果。protocol 1.2.0 から |
 
 bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_end) / `ping`** の 4 つです。
 
@@ -57,7 +59,7 @@ bot が最低限ハンドルすべきは **`request` / `prompt` / `event`(game_e
 ```json
 {
   "type": "subscribed",
-  "protocol_version": "1.1.0",
+  "protocol_version": "1.2.0",
   "match_id": "m-0001",
   "your_player": "p1",
   "server_current_seq": 0,
@@ -211,6 +213,7 @@ prompt は自分の `response` の直後に来るとは限りません。**ア�
 | `protocol_violation` | 必須フィールド欠落・型違反 |
 | `internal_error` | サーバ内部エラー (試合中断) |
 | `invalid_deck` | `subscribe.decklist` の持参デッキが検証で拒否された (詳細は `deck_errors`) |
+| `invalid_query` / `query_rejected` / `query_timeout` / `query_unavailable` | `options_query` を断った (問い合わせの接続でだけ。詳細は `query_id` / `query_error`、[§12](#12-選択肢の問い合わせ))。protocol 1.2.0 から |
 
 `fatal: true` のときは接続が切断されます。`illegal_action` / `illegal_choice` は `fatal: false` で、
 対戦は続きます:
@@ -552,6 +555,7 @@ prompt が来て、選んだカードは `for_pokemon` のポケモンにつき�
 | `place_active` / `place_bench` | `player`, `entity` (+`index`) | | `declare_attack` | `player`, `entity`, `attack_index`, `from_bench`? |
 | `place_prizes` | `player`, `entities` | | `apply_damage` | `target`, `amount` |
 | `turn_start` | `turn`, `active_player` | | `healed` | `entity`, `amount` |
+| | | | `survived_knockout` | `entity`, `removed` (1.2.0 から) |
 | `draw_card` | `player`, `entity`, `deck_size_after` | | `damage_counter_moved` | `source`, `target`, `count` |
 | `play_item`/`play_supporter`/`play_stadium` | `player`, `entity`, `card` | | `knock_out` | `entity` |
 | `turn_end` / `checkup` (`checkup` はポケモンチェックの始まり、`turn_end` は次の番に移る直前。1.1.0 から) | — | | `take_prize` | `player`, `entity` |
@@ -561,6 +565,8 @@ prompt が来て、選んだカードは `for_pokemon` のポケモンにつき�
 
 - `evolve.origin`: `"hand_action"` (手札から出す通常の進化) / `"hand_effect"` (効果で手札のカードをのせた
   進化。ふしぎなアメ等) / `"deck_effect"` (効果で山札のカードをのせた進化)。無いこともある (古いサーバ)。
+- `survived_knockout`: 「きぜつせず、残りHPが「10」の状態で場に残る」効果 (がんばりハート等) で残った。`removed` は
+  とりのぞいたダメージ点 (回復ではない)。その前の `apply_damage` は、のせたダメージ全部。
 - `declare_attack.from_bench`: ベンチポケモンのワザを使ったときだけ付く (`use_attack` と同じ意味)。
 - `internal.name` は専用のペイロードを持たないエンジン内部の event 名 (盤面の変化は次の `request.state`
   に出る)。例: `moved` / `drew` / `deck_shuffled` (山札全体を切ったときだけ) / `devolve` /
@@ -569,10 +575,10 @@ prompt が来て、選んだカードは `for_pokemon` のポケモンにつき�
   なった。マスキングにも反映される) / `use_stadium_effect` / `choice_received`。**名前は増えるので、知らない
   名前は読み飛ばすこと。**
 
-> 上の表が現状の `kind` の**完全な集合**です (`internal` の名前は開いた集合)。⚠️ 参照 Rust クライアントはこれを閉じた
-> (adjacently-tagged) enum で持つため、**未知の `kind` はデシリアライズに失敗します** — kind の追加は
-> 破壊的なプロトコル変更で、`protocol_version` で管理されます。全 kind をモデル化しない他言語の
-> クライアントは、**知らない kind を単に無視**すればよい (bot が反応すべきは `game_end` だけで、盤面は
+> 上の表が現状の `kind` の**完全な集合**です (`internal` の名前は開いた集合)。kind は増えることがあります。
+> 参照 Rust クライアント (crate 1.2.0 以降) は、知らない `kind` を失敗にせず `EventDto::Unknown` (`data` は捨てる)
+> として読みます。⚠️ crate 1.1.1 以前は知らない `kind` を読めずに試合が止まるので、更新してください。他言語の
+> クライアントも、**知らない kind は無視**してください (bot が反応すべきは `game_end` だけで、盤面は
 > 次の `request.state` に反映される)。
 
 ---
@@ -624,3 +630,109 @@ prompt が来て、選んだカードは `for_pokemon` のポケモンにつき�
 トラッシュ / ロストゾーン / スタジアム。
 
 `entity_id` はマッチ中ずっと同じカードを指すので、「あのときサーチされた札」を後から追跡できます。
+
+---
+
+## 12. 選択肢の問い合わせ
+
+protocol 1.2.0 から、サーバに **「この局面で、何を選べるか」** を問い合わせられます。試合で受け取ったメッセージを、
+調べたい番の行動の `request` まで送ると、サーバがその局面を作り直して候補を返します (番の行動の候補か、行動も
+書けば、その行動のあとに出る問いの候補)。試合・ladder・レーティング・試合の記録には何も書かれません。
+
+公開アリーナはワーカー 1 つ・1 件 10 秒までで動かしているので、混んでいると断られることがあります
+(`query_unavailable` / `busy`)。
+
+### 接続
+
+試合とは**別の接続** (URL は試合と同じ) を開き、最初のメッセージを `options_query` にすると、その接続は問い合わせ
+専用になります。1 つの接続で何件でも、1 件ずつ送れます。1 件にちょうど 1 つの返事 (`options_result` か `error`、
+同じ `query_id`) が返ります。300 秒何も送らないと閉じます。
+
+```json
+{ "type": "options_query", "query_id": "q1", "input": { "wire": { ... }, "action": null } }
+```
+
+### `input` — `wire` の形
+
+```jsonc
+{ "wire": {
+    "messages": [ { "type": "subscribed", ... }, { "type": "event", ... }, ...,
+                  { "type": "request", ... } ],          // 最後が調べたい request
+    "my_deck": [ /* 自分のデッキの 60 slug */ ],
+    "opponent_deck": [ /* 相手のデッキの見立て 60 slug。省略可 (= my_deck) */ ],
+    "seed": 7 },
+  "action": { "id": "play_card", "entity_id": 12 },      // 省略可: その request の legal_actions の 1 つをそのまま
+  "answers": [ { "selected": [33], "counts": [], "yes": null, "branch_index": null } ],  // 省略可
+  "coins": ["heads", "tails"] }                          // 省略可
+```
+
+- `messages`: サーバから受け取ったものを、受け取った順にそのまま。`subscribed` から、調べたい `request` まで
+  (**自分の番の `request`** に限る。`prompt` や相手の番からは始められない)。間の `event` / `request` / `prompt` は
+  全部入れる (前に見えたカードの中身・この番と前の番の出来事をここから読む)。ほかの種類は読み飛ばし、送り直された
+  event (`seq` が前と同じか小さい) も読み飛ばす。この crate なら [`QueryLog`](../src/query.rs) が記録してくれる
+  (`connect` の記録 `raw.jsonl` からも読める)
+- 見えないカード (山札・裏のサイド・相手の手札) は、デッキと `seed` から埋める。相手のデッキは見立てで、見えた相手の
+  カードに合わせて直してから使う
+- `action`: その `request` の `legal_actions` の要素 (試合の実体の番号)。省くと番の行動の候補が返る
+- `answers`: 行動のあとに出る問いへの答え、出る順に (`choice` の中身から `request_id` を除いたもの)。**候補が 1 つ
+  しか無い問いにも答えを書く**。実体の番号は**問い合わせの番号** (前の結果の問いに出た番号)
+- `coins`: 行動・答えの途中で投げるコインの結果、順に使う。足りなくなってまだ投げると断る (`coins_exhausted`)。
+  省くと `seed` で投げる
+- 試合の終わり際までのメッセージは 1 MB 近くになる。サーバの既定の上限は 1 件 8 MiB
+
+(`wire` の代わりに、上流の `decision-boards-v2` の形の盤面を丸ごと渡す `board` の形もあります。盤面を自分で
+組み立てるツール向けで、ここでは扱いません。)
+
+### `options_result`
+
+```jsonc
+{ "type": "options_result", "query_id": "q1", "result":
+  { "outcome": "decision", "player": 1,
+    "decision": { "kind": "action", "legal_actions": [ /* request.legal_actions と同じ形 */ ] },
+    //       or { "kind": "prompt", "prompt": { "kind": "choose_from_zone", /* prompt と同じ形 */ "min": 1, "max": 1 } }
+    "entities": { "sides": [ { /* P1: 盤面の場所 → 実体の番号 */ }, { /* P2 */ } ], "stadium": null },
+    "filled": [51, 52],
+    "approximations": [ { "kind": "viewer_hidden_zone_knowledge", "cards": [] } ],
+    "wire_entities": { "3": 117, "12": 130 } } }
+// 行動と答えで試合が終わったとき:
+{ "type": "options_result", "query_id": "q1", "result":
+  { "outcome": "game_over", "winner": 2, "reason": "PrizeTaken", "approximations": [] } }
+```
+
+- `player` は次に答える席 (`1` / `2`)。行動した席と違うことがある (きぜつの後に出すポケモンを選ぶ 等)
+- `legal_actions`・問いの候補・`entities` の実体の番号は**問い合わせの番号**。`wire_entities` がそれを試合の実体の
+  番号に対応させる (試合で見えている実体だけ。山札の中身など、中身を見ていないカードには無い)。同じ入力なら番号も毎回同じ
+- `filled`: 見えないカードのうち、知っていたのでなくデッキから埋めたもの (候補に出たら、その中身は推測)
+- `approximations`: メッセージに載らない状態 (使ったサポートが何か・オモテのサイド 等) は「何も無かった」として
+  作った。種類と、効くカード
+
+### 断るとき
+
+`error` に `query_id` と、機械で読める `query_error` (`kind` で理由を分ける) が付きます:
+
+| `code` | `query_error.kind` | いつ |
+|---|---|---|
+| `invalid_query` | `invalid_input` (`reason`) | `input` が読めない (型が合わない・必須の項目が無い・知らない項目がある・`wire` と `board` のどちらも無い/両方ある) |
+| `invalid_query` | `wire` (`reason`) | `messages` から局面を作れない (`subscribed` が無い・最後が自分の番の `request` でない・進化の下のカードの中身が分からない 等) |
+| `invalid_query` | `board` (`reason`) | 局面がデッキと矛盾する (見えたカードが `my_deck` に無い 等) |
+| `query_rejected` | `action_rejected` (`reason`) | `action` が request の `legal_actions` に無い / エンジンが実行できなかった |
+| `query_rejected` | `answer_rejected` (`index`, `reason`) | `index` 番目 (0 始まり) の答えが、その時点の問いに合わない |
+| `query_rejected` | `coins_exhausted` (`given`, `answer`) | `coins` に書いたより多くコインを投げた |
+| `query_rejected` | `engine` (`reason`) | エンジンの失敗 (サーバの不具合。サーバのログにも出る) |
+| `query_timeout` | `timeout` (`timeout_ms`) / `memory` / `worker_failed` | 時間がかかりすぎた / メモリを使いすぎた / ワーカーが落ちた |
+| `query_unavailable` | `no_workers` / `busy` (`waited_ms`) | サーバが問い合わせを受け付けていない / ワーカーが空かなかった |
+| `invalid_query` | `not_a_query` / `invalid_message` (`reason`) | 問い合わせの接続で `options_query` 以外・読めない JSON を送った (`query_id` なし) |
+| `invalid_query` | `too_large` (`size`, `max`) | メッセージが大きさの上限を超えた。**これだけは接続を閉じる** |
+
+ほかの断りでは接続は落ちないので、続けて次の問い合わせを送れます。
+
+### `query` コマンド
+
+```sh
+cargo run --release --bin query -- --log target/matches/<試合>/raw.jsonl --list
+cargo run --release --bin query -- --server wss://arena.ptcgtools.com \
+  --log target/matches/<試合>/raw.jsonl --deck decks/dragapult-ex.yaml --request 5 [--action 2] [--opponent-deck PATH]
+```
+
+`--list` で `connect` の記録の番の行動の `request` に番号を振って並べ、`--request N` で 1 つ選びます (省くと最後)。
+`--action K` で、その `K` 番目 (0 始まり) の合法手を選んだ先を問い合わせます。サーバの返事を JSON で出します。

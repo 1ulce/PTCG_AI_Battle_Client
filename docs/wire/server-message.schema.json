@@ -1,5 +1,5 @@
 {
-  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.1.0). Do not edit by hand.",
+  "$comment": "Generated from the engine's wire types by `ptcg-cli wire-schema` (protocol_version 1.2.0). Do not edit by hand.",
   "$defs": {
     "Action": {
       "description": "アクティブプレイヤーが Main で選ぶアクション。",
@@ -548,6 +548,26 @@
           "const": "invalid_deck",
           "description": "持参デッキが検証で拒否された (詳細は [`ErrorMsg::deck_errors`])。",
           "type": "string"
+        },
+        {
+          "const": "invalid_query",
+          "description": "選択肢の問い合わせの形が読めない・盤面が矛盾する (詳細は [`ErrorMsg::query_error`])。",
+          "type": "string"
+        },
+        {
+          "const": "query_rejected",
+          "description": "選択肢の問い合わせの行動・答え・コインが通らない / エンジンの進行が失敗した\n(詳細は [`ErrorMsg::query_error`])。",
+          "type": "string"
+        },
+        {
+          "const": "query_timeout",
+          "description": "選択肢の問い合わせが時間の上限までに終わらなかった。",
+          "type": "string"
+        },
+        {
+          "const": "query_unavailable",
+          "description": "選択肢の問い合わせを受け付けていない (サーバの設定で無効・混み合っている)。",
+          "type": "string"
         }
       ]
     },
@@ -572,6 +592,16 @@
         },
         "message": {
           "type": "string"
+        },
+        "query_error": {
+          "description": "選択肢の問い合わせを断った機械で読める理由 (engine-env の `QueryError` の写し。形は\n`protocol-wire.md`)。人間向けの `message` と併存する。それ以外のエラーでは `None`。"
+        },
+        "query_id": {
+          "description": "選択肢の問い合わせへのエラー (`code` が `invalid_query` / `query_rejected` / `query_timeout` /\n`query_unavailable`) のときの、問い合わせの番号。それ以外のエラーでは `None` (JSON に出ない)。",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "related_request_id": {
           "type": [
@@ -1362,6 +1392,40 @@
           "type": "object"
         },
         {
+          "description": "「きぜつせず、残りHPが「10」の状態で場に残る」効果で残った (がんばりハート / サバイブギプス 等。\nきぜつの処理の手順 2)。`removed` はとりのぞいたダメージ点 (回復ではない)。",
+          "properties": {
+            "data": {
+              "properties": {
+                "entity": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "removed": {
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "entity",
+                "removed"
+              ],
+              "type": "object"
+            },
+            "kind": {
+              "const": "survived_knockout",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
           "properties": {
             "data": {
               "properties": {
@@ -1652,6 +1716,21 @@
       "required": [
         "ai_id",
         "display_name"
+      ],
+      "type": "object"
+    },
+    "OptionsResultMsg": {
+      "description": "選択肢の問い合わせの結果 (`options_result`)。`result` の形は engine-env の `QueryOutcome`\n(層の向きのため、ここでは中身を解釈しない JSON で運ぶ。形は `protocol-wire.md`)。",
+      "properties": {
+        "query_id": {
+          "description": "問い合わせに付けた番号 (そのまま返す)。",
+          "type": "string"
+        },
+        "result": true
+      },
+      "required": [
+        "query_id",
+        "result"
       ],
       "type": "object"
     },
@@ -2752,6 +2831,20 @@
       "properties": {
         "type": {
           "const": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "$ref": "#/$defs/OptionsResultMsg",
+      "description": "選択肢の問い合わせ ([`ClientMessage::OptionsQuery`]) の結果。",
+      "properties": {
+        "type": {
+          "const": "options_result",
           "type": "string"
         }
       },

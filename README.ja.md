@@ -221,6 +221,21 @@ target/matches/2026-06-11T203914-dragapult-takeuchi-vs-dragapult-yopifutto-seed7
 詳細は [`docs/protocol.ja.md` の clock 節](docs/protocol.ja.md#9-clock) を参照。収録のリファレンス bot は
 ミリ秒で応答し clock を読みませんが、あなたの bot は読んでも構いません。
 
+### 選べるものをサーバに問い合わせる (`query`)
+
+protocol 1.2.0 から、サーバが **「この局面で、何を選べるか」** に答えます。`connect` が残した棋譜ログから
+自分の番の `request` を 1 つ選んで送ると、サーバがその局面を作り直して候補 (番の行動の候補か、`--action`
+を付ければ、その行動のあとに出る問いの候補) を返します。試合・ラダー・レーティングには何も記録されません。
+
+```sh
+cargo run --release --bin query -- --log target/matches/<試合>/raw.jsonl --list
+cargo run --release --bin query -- --server wss://arena.ptcgtools.com   --log target/matches/<試合>/raw.jsonl --deck decks/dragapult-ex.yaml --request 5 --action 2
+```
+
+自分のコードからは [`src/query.rs`](src/query.rs) (`QueryLog`) で同じ問い合わせを組み立てられます。
+メッセージの形は [`docs/protocol.ja.md` §12](docs/protocol.ja.md#12-選択肢の問い合わせ)。公開アリーナは
+問い合わせのワーカー 1 つ・1 件 10 秒までなので、混んでいると断られることがあります。
+
 ---
 
 ## 自分の bot を作る
@@ -312,8 +327,8 @@ impl BotPolicy for MyBot {
 要点だけ:
 
 - **WebSocket** で `wss://HOST/ai-battle/v1/connect` (TLS) または `ws://HOST:PORT` に接続。1 フレーム = 1 JSON。
-- サーバ → AI: **`ServerMessage`** (`subscribed` / `event` / `request` / `prompt` / `ping` / `error`)
-- AI → サーバ: **`ClientMessage`** (`subscribe` / `response` / `choice` / `pong`)
+- サーバ → AI: **`ServerMessage`** (`subscribed` / `event` / `request` / `prompt` / `ping` / `error`、問い合わせの接続では `options_result`)
+- AI → サーバ: **`ClientMessage`** (`subscribe` / `response` / `choice` / `pong`、問い合わせの接続では `options_query`)
 - 2 系統: 全体に流れる **event ストリーム** と、判断を求める **request/prompt → response/choice**。
 - **情報マスキング**: サーバが視点ごとに盤面を隠すので、相手の手札は見えません (cheat 不可)。
 - `connect` の対戦ループの実体は [`src/bin/connect.rs`](src/bin/connect.rs) にあります。
@@ -329,7 +344,9 @@ src/
 ├─ deck.rs      # DeckList (持参デッキ YAML)
 ├─ transport.rs # tungstenite WebSocket クライアント
 ├─ bots/        # BotPolicy trait + 収録 bot (random / 竹内 / よぴふっと)
-└─ bin/connect.rs  # subscribe → Request/Prompt 応答ループ
+├─ query.rs    # QueryLog: 棋譜ログから選択肢の問い合わせを組み立てる
+├─ bin/connect.rs  # subscribe → Request/Prompt 応答ループ
+└─ bin/query.rs    # 棋譜ログの局面の選択肢をサーバに問い合わせる
 decks/          # dragapult-ex.yaml (持参デッキ)
 docs/bots/      # bot 戦略の機械可読仕様
 data/pokemon-card-data/  # カードマスタ (submodule)

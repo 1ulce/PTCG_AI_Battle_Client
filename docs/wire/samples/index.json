@@ -18,11 +18,11 @@
     "seat": "p1"
   },
   {
-    "deck_p1": "decks/meta/mega-excadrill.yaml",
-    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "deck_p1": "decks/meta/crustle.yaml",
+    "deck_p2": "decks/meta/crustle.yaml",
     "file": "client/choice/assign_energy_to_targets/003.json",
     "game": 0,
-    "game_turn": 6,
+    "game_turn": 35,
     "scenario": "meta",
     "seat": "p2"
   },
@@ -130,8 +130,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_opponent_attack/001.json",
-    "game": 3,
-    "game_turn": 9,
+    "game": 0,
+    "game_turn": 63,
     "scenario": "wire-prompts",
     "seat": "p2"
   },
@@ -139,19 +139,19 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_opponent_attack/002.json",
-    "game": 4,
-    "game_turn": 49,
+    "game": 3,
+    "game_turn": 21,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_opponent_attack/003.json",
-    "game": 9,
-    "game_turn": 58,
+    "game": 5,
+    "game_turn": 60,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/scenario.yaml",
@@ -184,8 +184,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_status_to_remove/001.json",
-    "game": 40,
-    "game_turn": 34,
+    "game": 51,
+    "game_turn": 49,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -193,19 +193,19 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_status_to_remove/002.json",
-    "game": 40,
-    "game_turn": 62,
+    "game": 61,
+    "game_turn": 54,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/choose_status_to_remove/003.json",
-    "game": 82,
-    "game_turn": 41,
+    "game": 83,
+    "game_turn": 48,
     "scenario": "wire-prompts",
-    "seat": "p2"
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -292,8 +292,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/peek_and_reorder/001.json",
-    "game": 4,
-    "game_turn": 55,
+    "game": 1,
+    "game_turn": 51,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -301,8 +301,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/peek_and_reorder/002.json",
-    "game": 4,
-    "game_turn": 57,
+    "game": 8,
+    "game_turn": 7,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -310,8 +310,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/peek_and_reorder/003.json",
-    "game": 4,
-    "game_turn": 59,
+    "game": 8,
+    "game_turn": 43,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -436,17 +436,17 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/select_ability_order/001.json",
-    "game": 2,
-    "game_turn": 3,
+    "game": 0,
+    "game_turn": 67,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/select_ability_order/002.json",
-    "game": 2,
-    "game_turn": 10,
+    "game": 0,
+    "game_turn": 71,
     "scenario": "wire-prompts",
     "seat": "p2"
   },
@@ -454,10 +454,35 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "client/choice/select_ability_order/003.json",
-    "game": 2,
-    "game_turn": 42,
+    "game": 0,
+    "game_turn": 73,
     "scenario": "wire-prompts",
     "seat": "p2"
+  },
+  {
+    "file": "client/options_query/001.json",
+    "note": "盤面だけを渡す (番の行動の候補が返る)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "client/options_query/002.json",
+    "note": "盤面 + 選んだ行動 (解決途中の問いの候補が返る)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "client/options_query/003.json",
+    "note": "席の番号が 1 / 2 でない (invalid_query / invalid_slot)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "client/options_query/wire-001.json",
+    "note": "試合で受け取ったメッセージをそのまま並べて渡す (番の行動の候補が返る)",
+    "scenario": "options-query-wire"
+  },
+  {
+    "file": "client/options_query/wire-action-001.json",
+    "note": "wire の形 + request の合法手を 1 つ (試合の番号のまま)",
+    "scenario": "options-query-wire"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -783,10 +808,30 @@
     "seat": "p1"
   },
   {
+    "file": "server/error/invalid_query/001.json",
+    "note": "席の番号が 1 / 2 でない (invalid_query / invalid_slot)",
+    "scenario": "options-query"
+  },
+  {
     "file": "server/error/protocol_violation/001.json",
     "note": "intent の無い subscribe (protocol_violation)",
     "scenario": "subscribe-rejected",
     "seat": "p1"
+  },
+  {
+    "file": "server/error/query_rejected/001.json",
+    "note": "盤面の番の行動の候補に無い行動 (query_rejected / action_rejected)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "server/error/query_timeout/001.json",
+    "note": "時間の上限までに終わらなかった (serve がワーカーを起動し直す)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "server/error/query_unavailable/001.json",
+    "note": "serve が問い合わせを受け付けていない (--query-workers 0)",
+    "scenario": "options-query"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -1291,8 +1336,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/event/internal/deck_top_peeked_and_reordered/001.json",
-    "game": 4,
-    "game_turn": 55,
+    "game": 1,
+    "game_turn": 51,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -1300,8 +1345,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/event/internal/deck_top_peeked_and_reordered/002.json",
-    "game": 4,
-    "game_turn": 55,
+    "game": 1,
+    "game_turn": 51,
     "scenario": "wire-prompts",
     "seat": "p2"
   },
@@ -1309,8 +1354,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/event/internal/deck_top_peeked_and_reordered/003.json",
-    "game": 4,
-    "game_turn": 57,
+    "game": 8,
+    "game_turn": 7,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -1850,6 +1895,24 @@
     "seat": "p1"
   },
   {
+    "deck_p1": "decks/wire/survive.yaml",
+    "deck_p2": "decks/wire/survive.yaml",
+    "file": "server/event/survived_knockout/001.json",
+    "game": 0,
+    "game_turn": 46,
+    "scenario": "wire-survive",
+    "seat": "p1"
+  },
+  {
+    "deck_p1": "decks/wire/survive.yaml",
+    "deck_p2": "decks/wire/survive.yaml",
+    "file": "server/event/survived_knockout/002.json",
+    "game": 0,
+    "game_turn": 46,
+    "scenario": "wire-survive",
+    "seat": "p2"
+  },
+  {
     "deck_p1": "decks/dragapult-ex.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/event/take_prize/001.json",
@@ -1976,6 +2039,26 @@
     "seat": "p1"
   },
   {
+    "file": "server/options_result/001.json",
+    "note": "盤面だけを渡す (番の行動の候補が返る)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "server/options_result/002.json",
+    "note": "盤面 + 選んだ行動 (解決途中の問いの候補が返る)",
+    "scenario": "options-query"
+  },
+  {
+    "file": "server/options_result/wire-001.json",
+    "note": "試合で受け取ったメッセージをそのまま並べて渡す (番の行動の候補が返る)",
+    "scenario": "options-query-wire"
+  },
+  {
+    "file": "server/options_result/wire-action-001.json",
+    "note": "wire の形 + request の合法手を 1 つ (試合の番号のまま)",
+    "scenario": "options-query-wire"
+  },
+  {
     "deck_p1": "decks/meta/basic-box.yaml",
     "deck_p2": "decks/dragapult-ex.yaml",
     "file": "server/prompt/assign_energy_to_targets/001.json",
@@ -1994,11 +2077,11 @@
     "seat": "p1"
   },
   {
-    "deck_p1": "decks/meta/mega-excadrill.yaml",
-    "deck_p2": "decks/meta/mega-excadrill.yaml",
+    "deck_p1": "decks/meta/crustle.yaml",
+    "deck_p2": "decks/meta/crustle.yaml",
     "file": "server/prompt/assign_energy_to_targets/003.json",
     "game": 0,
-    "game_turn": 6,
+    "game_turn": 35,
     "scenario": "meta",
     "seat": "p2"
   },
@@ -2105,8 +2188,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_opponent_attack/001.json",
-    "game": 3,
-    "game_turn": 9,
+    "game": 0,
+    "game_turn": 63,
     "scenario": "wire-prompts",
     "seat": "p2"
   },
@@ -2114,19 +2197,19 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_opponent_attack/002.json",
-    "game": 4,
-    "game_turn": 49,
+    "game": 3,
+    "game_turn": 21,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_opponent_attack/003.json",
-    "game": 9,
-    "game_turn": 58,
+    "game": 5,
+    "game_turn": 60,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/scenario.yaml",
@@ -2159,8 +2242,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_status_to_remove/001.json",
-    "game": 40,
-    "game_turn": 34,
+    "game": 51,
+    "game_turn": 49,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -2168,19 +2251,19 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_status_to_remove/002.json",
-    "game": 40,
-    "game_turn": 62,
+    "game": 61,
+    "game_turn": 54,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/choose_status_to_remove/003.json",
-    "game": 82,
-    "game_turn": 41,
+    "game": 83,
+    "game_turn": 48,
     "scenario": "wire-prompts",
-    "seat": "p2"
+    "seat": "p1"
   },
   {
     "deck_p1": "decks/dragapult-ex.yaml",
@@ -2267,8 +2350,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/peek_and_reorder/001.json",
-    "game": 4,
-    "game_turn": 55,
+    "game": 1,
+    "game_turn": 51,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -2276,8 +2359,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/peek_and_reorder/002.json",
-    "game": 4,
-    "game_turn": 57,
+    "game": 8,
+    "game_turn": 7,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -2285,8 +2368,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/peek_and_reorder/003.json",
-    "game": 4,
-    "game_turn": 59,
+    "game": 8,
+    "game_turn": 43,
     "scenario": "wire-prompts",
     "seat": "p1"
   },
@@ -2411,17 +2494,17 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/select_ability_order/001.json",
-    "game": 2,
-    "game_turn": 3,
+    "game": 0,
+    "game_turn": 67,
     "scenario": "wire-prompts",
-    "seat": "p1"
+    "seat": "p2"
   },
   {
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/select_ability_order/002.json",
-    "game": 2,
-    "game_turn": 10,
+    "game": 0,
+    "game_turn": 71,
     "scenario": "wire-prompts",
     "seat": "p2"
   },
@@ -2429,8 +2512,8 @@
     "deck_p1": "decks/wire/prompts.yaml",
     "deck_p2": "decks/wire/prompts.yaml",
     "file": "server/prompt/select_ability_order/003.json",
-    "game": 2,
-    "game_turn": 42,
+    "game": 0,
+    "game_turn": 73,
     "scenario": "wire-prompts",
     "seat": "p2"
   },

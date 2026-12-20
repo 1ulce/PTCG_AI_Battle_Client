@@ -1,0 +1,10 @@
+{
+  "type": "error",
+  "code": "query_unavailable",
+  "message": "この serve は問い合わせを受け付けていない (--query-workers 0)",
+  "fatal": false,
+  "query_id": "q-unavailable",
+  "query_error": {
+    "kind": "no_workers"
+  }
+}

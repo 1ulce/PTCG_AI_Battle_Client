@@ -120,6 +120,17 @@ pub enum ServerMessage {
     Prompt(PromptMsg),
     Ping(PingMsg),
     Error(ErrorMsg),
+    /// 選択肢の問い合わせ ([`ClientMessage::OptionsQuery`]) の結果。
+    OptionsResult(OptionsResultMsg),
+}
+
+/// 選択肢の問い合わせの結果 (`options_result`)。`result` の形は `docs/protocol.md` の
+/// 「Options query」(上流 engine-env の `QueryOutcome`。ここでは中身を解釈しない JSON で運ぶ)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OptionsResultMsg {
+    /// 問い合わせに付けた番号 (そのまま返る)。
+    pub query_id: String,
+    pub result: serde_json::Value,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,6 +202,14 @@ pub struct ErrorMsg {
     /// 併存する。それ以外のエラーでは `None` (後方互換: `skip_serializing_if` で JSON に出ない)。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_errors: Option<Vec<DeckErrorDto>>,
+    /// 選択肢の問い合わせへのエラー (`code` が `invalid_query` / `query_rejected` / `query_timeout` /
+    /// `query_unavailable`) のときの、問い合わせの番号。それ以外のエラーでは `None` (JSON に出ない)。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query_id: Option<String>,
+    /// 選択肢の問い合わせを断った機械で読める理由 (`kind` で種類を分ける。形は `docs/protocol.md`)。
+    /// 人間向けの `message` と併存する。それ以外のエラーでは `None`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query_error: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -205,6 +224,15 @@ pub enum ErrorCode {
     InternalError,
     /// 持参デッキが検証で拒否された (詳細は [`ErrorMsg::deck_errors`])。
     InvalidDeck,
+    /// 選択肢の問い合わせの形が読めない・盤面が矛盾する (詳細は [`ErrorMsg::query_error`])。
+    InvalidQuery,
+    /// 選択肢の問い合わせの行動・答え・コインが通らない / エンジンの進行が失敗した
+    /// (詳細は [`ErrorMsg::query_error`])。
+    QueryRejected,
+    /// 選択肢の問い合わせが時間の上限までに終わらなかった。
+    QueryTimeout,
+    /// 選択肢の問い合わせを受け付けていない (サーバの設定で無効・混み合っている)。
+    QueryUnavailable,
 }
 
 /// デッキ拒否理由のワイヤ表現。カードは slug で表す。
@@ -254,6 +282,17 @@ pub enum ClientMessage {
     Choice(ChoiceMsg),
     Pong(PongMsg),
     Resync(ResyncMsg),
+    /// 選択肢の問い合わせ (接続の最初のメッセージにすると、その接続は問い合わせ専用になる)。
+    OptionsQuery(OptionsQueryMsg),
+}
+
+/// 選択肢の問い合わせ (`options_query`)。`input` の形は `docs/protocol.md` の「Options query」
+/// ([`crate::query::QueryLog`] で、試合で受け取ったメッセージから組み立てられる)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OptionsQueryMsg {
+    /// クライアントが付ける問い合わせの番号 (結果・エラーにそのまま返る)。
+    pub query_id: String,
+    pub input: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -596,6 +635,8 @@ mod tests {
             related_request_id: Some("r-1".to_string()),
             fatal: false,
             deck_errors: None,
+            query_id: None,
+            query_error: None,
         };
         let json = serde_json::to_value(&e).unwrap();
         assert_eq!(json["code"], "illegal_action");

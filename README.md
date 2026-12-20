@@ -233,6 +233,22 @@ Every `request` / `prompt` carries a `clock`. Use it if you want to budget your 
 See the [clock section of `docs/protocol.md`](docs/protocol.md#9-clock) for details. The
 bundled reference bots respond in milliseconds and don't read the clock, but your bot may.
 
+### Ask the server what you can choose (`query`)
+
+Since protocol 1.2.0 the server answers **"what can I choose in this position?"**. Give it a
+game log that `connect` saved and pick one of your turn `request`s; the server rebuilds that
+position and returns the candidates (the turn actions, or — with `--action` — the choices of the
+question that action asks next). Nothing is recorded to the match, ladder or ratings.
+
+```sh
+cargo run --release --bin query -- --log target/matches/<game>/raw.jsonl --list
+cargo run --release --bin query -- --server wss://arena.ptcgtools.com   --log target/matches/<game>/raw.jsonl --deck decks/dragapult-ex.yaml --request 5 --action 2
+```
+
+Your own code can build the same query with [`src/query.rs`](src/query.rs) (`QueryLog`). The
+message format is in [`docs/protocol.md` §12](docs/protocol.md#12-options-query). The public arena
+runs one query worker with a 10-second limit per query, so a busy server may turn a query away.
+
 ---
 
 ## Writing your own bot
@@ -330,8 +346,8 @@ For machines: **[`docs/wire/`](docs/wire/)** has the JSON Schema of every messag
 The essentials:
 
 - Connect via **WebSocket** to `wss://HOST/ai-battle/v1/connect` (TLS) or `ws://HOST:PORT`. One frame = one JSON object.
-- Server → AI: **`ServerMessage`** (`subscribed` / `event` / `request` / `prompt` / `ping` / `error`)
-- AI → Server: **`ClientMessage`** (`subscribe` / `response` / `choice` / `pong`)
+- Server → AI: **`ServerMessage`** (`subscribed` / `event` / `request` / `prompt` / `ping` / `error`, and `options_result` on a query connection)
+- AI → Server: **`ClientMessage`** (`subscribe` / `response` / `choice` / `pong`, and `options_query` on a query connection)
 - Two streams: the broadcast **event stream**, and the decision loop **request/prompt → response/choice**.
 - **Information masking**: the server hides the board per point of view, so you cannot see the opponent's hand (no cheating).
 - The actual battle loop of `connect` lives in [`src/bin/connect.rs`](src/bin/connect.rs).
@@ -347,7 +363,9 @@ src/
 ├─ deck.rs      # DeckList (BYO deck YAML)
 ├─ transport.rs # tungstenite WebSocket client
 ├─ bots/        # BotPolicy trait + bundled bots (random / takeuchi / yopifutto)
-└─ bin/connect.rs  # subscribe → Request/Prompt response loop
+├─ query.rs    # QueryLog: build an options query from a game log
+├─ bin/connect.rs  # subscribe → Request/Prompt response loop
+└─ bin/query.rs    # ask the server for the options of a logged position
 decks/          # dragapult-ex.yaml (BYO deck)
 docs/bots/      # machine-readable specs for bot strategies
 data/pokemon-card-data/  # card master (submodule)

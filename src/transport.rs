@@ -203,3 +203,32 @@ fn handshake_err_to_transport<S: HandshakeRole>(e: HandshakeError<S>) -> Transpo
         }
     }
 }
+
+/// `ws://host:port` / `wss://host` を `(host, port, secure)` に分解する。
+/// scheme が `wss://` なら `secure=true`。ポート省略時は既定 (wss=443 / ws=80) を補う。
+///
+/// # Errors
+/// ポートが数でない / ホストが空。
+pub fn parse_ws_server(s: &str) -> Result<(String, u16, bool), String> {
+    let (rest, secure) = if let Some(r) = s.strip_prefix("wss://") {
+        (r, true)
+    } else if let Some(r) = s.strip_prefix("ws://") {
+        (r, false)
+    } else {
+        (s, false)
+    };
+    let authority = rest.split('/').next().unwrap_or(rest);
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((h, port_str)) => {
+            let p: u16 = port_str
+                .parse()
+                .map_err(|e: std::num::ParseIntError| format!("bad port in --server {s:?}: {e}"))?;
+            (h, p)
+        }
+        None => (authority, if secure { 443 } else { 80 }),
+    };
+    if host.is_empty() {
+        return Err(format!("--server has empty host (got {s:?})"));
+    }
+    Ok((host.to_string(), port, secure))
+}
